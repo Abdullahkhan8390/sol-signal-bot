@@ -40,9 +40,14 @@ CFG = {
     "watchlist_threshold": 55,
     "watchlist_keep_hours": 6,
     "max_h1_pct_hard": 300,
+    "min_vol_hard": 5000,
+    "min_vol_flat": 8000,
     "dead_liq": 3000,
-    "dead_mult": 0.30,
+    "dead_mult": 0.25,
+    "sl_alert_1": 0.85,
+    "sl_alert_2": 0.75,
     "expire_days": 7,
+    "prune_dead_days": 7,
     "max_checks_per_run": 25,
     "max_signals_per_run": 5,
     "rugcheck_delay": 3,
@@ -210,10 +215,18 @@ async def fetch_rugcheck(session, mint):
         async with session.get(f"{RUG}/v1/tokens/{mint}/report",
                                timeout=aiohttp.ClientTimeout(total=20)) as r:
             if r.status == 200:
-                return await r.json()
-    except Exception:
-        pass
-    return {}
+                data = await r.json()
+                if not isinstance(data, dict):
+                    return None
+                if "score_normalised" not in data and "risks" not in data and "topHolders" not in data:
+                    return None
+                return data
+            if r.status == 429:
+                log.warning(f"rugcheck 429 {mint[:8]}..")
+            return None
+    except Exception as e:
+        log.warning(f"rugcheck err {mint[:8]}..: {e}")
+        return None
 
 
 async def detect_smart_buys(session, mint, smart_set):
@@ -283,9 +296,12 @@ async def learn_winners(session, mint):
 
 def cheap_reject(pair, source):
     liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
+    vol = (pair.get("volume") or {}).get("h24", 0) or 0
     age_m = (time.time() * 1000 - (pair.get("pairCreatedAt") or 0)) / 60000
     if liq < CFG["min_liq_hard"]:
         return "low_liq"
+    if vol < CFG["min_vol_hard"]:
+        return "low_vol"
     if liq > CFG["max_liq"]:
         return "big_liq"
     if age_m < CFG["min_age_min"]:
@@ -305,10 +321,17 @@ def cheap_reject(pair, source):
     h6 = (pair.get("priceChange") or {}).get("h6", 0) or 0
     if h6 > 600:
         return "pump_late_h6"
+    tx = (pair.get("txns") or {}).get("h1", {})
+    b = tx.get("buys", 0) or 0
+    s = tx.get("sells", 0) or 0
+    if (b + s) >= 10 and b / max(s, 1) < 0.4:
+        return "sell_pressure"
     return None
 
 
 def deep_reject(pair, rep):
+    if not rep:
+        return "no_report"
     if rep.get("mintAuthority"):
         return "auth"
     if rep.get("freezeAuthority"):
@@ -388,24 +411,33 @@ def score_pair(pair, rep, smart_hits, mint):
     elif age_m > 2880:
         score += 2
         breakdown.append("+2 established")
-    if 15 <= h1 < 30:
-        score += 10
-        breakdown.append(f"+10 {h1:+.0f}%/1h")
+
+    # PRE-PUMP entry detection (NEW — flat entries prioritized, pumped penalized)
+    if -10 <= h1 < 5 and vol >= CFG["min_vol_flat"]:
+        score += 15
+        breakdown.append(f"+15 FLAT {h1:+.0f}%/1h + vol")
+    elif 0 <= h1 < 10 and vol >= CFG["min_vol_hard"]:
+        score += 12
+        breakdown.append(f"+12 early {h1:+.0f}%/1h")
     elif 5 <= h1 < 15:
         score += 5
-        breakdown.append(f"+5 {h1:+.0f}%/1h")
+        breakdown.append(f"+5 rising {h1:+.0f}%/1h")
+    elif 15 <= h1 < 30:
+        score += 0
+        breakdown.append(f"+0 late {h1:+.0f}%/1h")
     elif 30 <= h1 < 60:
-        score -= 3
-        breakdown.append(f"-3 {h1:+.0f}%/1h late")
+        score -= 5
+        breakdown.append(f"-5 v.late {h1:+.0f}%/1h")
     elif 60 <= h1 < 100:
+        score -= 15
+        breakdown.append(f"-15 pumped {h1:+.0f}%/1h")
+    elif h1 >= 100:
+        score -= 25
+        breakdown.append(f"-25 EXTREME {h1:+.0f}%/1h")
+    elif h1 <= -20:
         score -= 10
-        breakdown.append(f"-10 {h1:+.0f}%/1h v.late")
-    elif 100 <= h1 < 300:
-        score -= 20
-        breakdown.append(f"-20 {h1:+.0f}%/1h pumped")
-    elif h1 < -20:
-        score -= 10
-        breakdown.append(f"-10 {h1:+.0f}%/1h dump")
+        breakdown.append(f"-10 dump {h1:+.0f}%/1h")
+
     if 1.2 <= bs <= 4.0:
         score += 10
         breakdown.append(f"+10 B/S {bs:.1f}")
@@ -473,14 +505,18 @@ def build_reasons(sig):
     elif bs < 1:
         warn.append(f"⚠️ Selling pressure ({bs:.1f}x)")
     h1 = M["h1"]
-    if 15 <= h1 < 30:
-        good.append(f"✅ +{h1:.0f}%/1h (sweet)")
+    if -10 <= h1 <= 5:
+        good.append(f"✅ FLAT entry {h1:+.0f}%/1h (ideal)")
+    elif 5 < h1 < 15:
+        good.append(f"✅ +{h1:.0f}%/1h (early)")
+    elif 15 <= h1 < 30:
+        warn.append(f"⚠️ +{h1:.0f}%/1h — late entry, wait retrace")
     elif 30 <= h1 < 100:
-        warn.append(f"⚠️ +{h1:.0f}%/1h — WAIT FOR RETRACE")
+        warn.append(f"🔴 +{h1:.0f}%/1h — TOO LATE, high risk")
     elif h1 >= 100:
-        warn.append(f"⚠️ +{h1:.0f}%/1h — LATE, NO FOMO")
-    elif h1 <= -15:
-        warn.append(f"⚠️ {h1:.0f}%/1h — dumping, watch for bottom")
+        warn.append(f"🔴 +{h1:.0f}%/1h — EXTREME, skip")
+    elif h1 <= -20:
+        warn.append(f"⚠️ {h1:.0f}%/1h — dumping")
     if M["boost"]:
         warn.append("⚠️ Paid boost active")
     if sig.get("pumpfun"):
@@ -512,7 +548,11 @@ def signal_text(idx, sig, verdict, reasons):
     h1 = sig["metrics"]["h1"]
     warn_entry = ""
     if h1 >= 30:
-        warn_entry = f"\n⚠️ ALREADY +{h1:.0f}%/1h — WAIT for -10 to -15% retrace!\n"
+        warn_entry = f"\n🔴 +{h1:.0f}%/1h — VERY LATE, wait for -15% retrace!\n"
+    elif h1 >= 15:
+        warn_entry = f"\n⚠️ +{h1:.0f}%/1h — late, consider waiting\n"
+    elif -10 <= h1 <= 5:
+        warn_entry = f"\n✅ FLAT {h1:+.0f}%/1h — IDEAL entry setup\n"
     return f"""🎯 SIGNAL #{idx} — ${sig['symbol']}
 
 {verdict}  ·  {badge}  ·  {src}
@@ -554,6 +594,24 @@ Liq ${sig['last_liq']:,.0f} (was ${sig['entry_liq']:,.0f})
 Cut it. Next signal."""
 
 
+def stoploss_text(sig, label):
+    age_h = int((time.time() - ts_parse(sig['alerted_at'])) / 3600)
+    pnl = (sig['current_mult'] - 1) * 100
+    return f"""{label}
+
+${sig['symbol']} — {sig['current_mult']:.2f}x ({pnl:+.0f}%)
+Entry: ${sig['entry_price']:.8f}
+Now:   ${sig['last_price']:.8f}
+Peak:  {sig['peak_mult']:.2f}x | Age: {age_h}h
+
+⚠️ Take action NOW
+• Cut losses here
+• Ya position size reducing
+• Signal lost momentum
+
+🔗 dexscreener.com/solana/{sig['mint']}"""
+
+
 def daily_text(state):
     sigs = list(state["signals"].values())
     if not sigs:
@@ -562,9 +620,12 @@ def daily_text(state):
     dead = [s for s in sigs if s.get("status") == "dead"]
     h2 = sum(1 for s in sigs if s.get("peak_mult", 1) >= 2)
     h5 = sum(1 for s in sigs if s.get("peak_mult", 1) >= 5)
+    hits = sum(1 for s in sigs if s.get("peak_mult", 1) >= 1.5)
+    hit_rate = (hits / len(sigs) * 100) if sigs else 0
     best = max(sigs, key=lambda s: s.get("peak_mult", 1))
     lines = ["📊 DAILY REPORT", ""]
     lines.append(f"Total: {len(sigs)} | Active: {len(live)} | Dead: {len(dead)}")
+    lines.append(f"🎯 Hit rate (≥1.5x): {hit_rate:.0f}% ({hits}/{len(sigs)})")
     lines.append(f"🚀 2x: {h2} | 5x: {h5}")
     lines.append(f"🏆 Best: ${best['symbol']} ({best['peak_mult']:.2f}x)")
     if live:
@@ -584,7 +645,7 @@ def heartbeat_text(state, run_info):
     lines.append(f"   {run_info['fresh_pairs']} pairs → {run_info['checks_done']} checks")
     sk = run_info.get("skips") or {}
     if sk:
-        top_skips = sorted(sk.items(), key=lambda x: -x[1])[:4]
+        top_skips = sorted(sk.items(), key=lambda x: -x[1])[:5]
         lines.append("   Skips: " + ", ".join(f"{k} {v}" for k, v in top_skips))
     lines.append("")
     if live:
@@ -595,20 +656,26 @@ def heartbeat_text(state, run_info):
             peak = s.get("peak_mult", 1)
             age_h = int((time.time() - ts_parse(s["alerted_at"])) / 3600)
             if mult >= 2:
-                emoji = "🚀"
+                emoji, action = "🚀", "BOOK PROFIT"
+            elif mult >= 1.5:
+                emoji, action = "🟢", "TRAIL STOP"
             elif mult >= 1.2:
-                emoji = "🟢"
-            elif mult >= 0.9:
-                emoji = "🟡"
-            elif mult >= 0.5:
-                emoji = "🟠"
+                emoji, action = "🟢", "HOLD"
+            elif mult >= 0.95:
+                emoji, action = "🟡", "HOLD"
+            elif mult >= 0.85:
+                emoji, action = "🟠", "WATCH"
+            elif mult >= 0.75:
+                emoji, action = "🔴", "CUT NOW"
             else:
-                emoji = "🔴"
+                emoji, action = "💀", "EXIT NOW"
+            if age_h >= 6 and mult < 1.2 and action in ("HOLD", "WATCH"):
+                action = "STALE ⚠️"
             pnl = (mult - 1) * 100
-            lines.append(f"{emoji} ${s['symbol']}  {mult:.2f}x ({pnl:+.0f}%)")
+            lines.append(f"{emoji} ${s['symbol']}  {mult:.2f}x ({pnl:+.0f}%) → {action}")
             lines.append(f"   Entry: ${s['entry_price']:.8f}")
             lines.append(f"   Now:   ${s.get('last_price', s['entry_price']):.8f}")
-            lines.append(f"   Peak:  {peak:.2f}x | Age: {age_h}h | {s.get('status', '?')}")
+            lines.append(f"   Peak:  {peak:.2f}x | Age: {age_h}h")
             ms = s.get("milestone", 1)
             if ms > 1:
                 lines.append(f"   🏆 Crossed {ms}x")
@@ -693,6 +760,10 @@ async def main():
             checks_done += 1
             rep = await fetch_rugcheck(session, mint)
             await asyncio.sleep(CFG["rugcheck_delay"])
+            if rep is None:
+                bump("rugcheck_fail")
+                log.info(f"  rugcheck fail: {mint[:8]}..")
+                continue
             r = deep_reject(pair, rep)
             if r:
                 bump(r)
@@ -785,6 +856,8 @@ async def main():
                 "status": "active",
                 "milestone": 1,
                 "learned": False,
+                "sl1_hit": False,
+                "sl2_hit": False,
                 "safety": {
                     "mint_revoked": not rep.get("mintAuthority"),
                     "freeze_revoked": not rep.get("freezeAuthority"),
@@ -829,12 +902,24 @@ async def main():
                 sig["current_mult"] = round(mult, 3)
                 sig["peak_mult"] = round(max(sig.get("peak_mult", 1), mult), 3)
                 sig["last_checked"] = ts_iso()
+
                 if liq < CFG["dead_liq"] or mult < CFG["dead_mult"]:
                     sig["status"] = "dead"
                     sig["status_at"] = ts_iso()
                     await tg(session, dead_text(sig))
                     run_info["deaths"] += 1
                     continue
+
+                if mult <= CFG["sl_alert_2"] and not sig.get("sl2_hit"):
+                    sig["sl2_hit"] = True
+                    sig["sl1_hit"] = True
+                    sig["sl2_at"] = ts_iso()
+                    await tg(session, stoploss_text(sig, "🔴 STOP-LOSS — CUT NOW"))
+                elif mult <= CFG["sl_alert_1"] and not sig.get("sl1_hit"):
+                    sig["sl1_hit"] = True
+                    sig["sl1_at"] = ts_iso()
+                    await tg(session, stoploss_text(sig, "🟠 WARNING — -15% LOSS"))
+
                 prev = sig.get("milestone", 1)
                 for m in (2, 5, 10, 20):
                     if sig["peak_mult"] >= m and prev < m:
@@ -853,6 +938,7 @@ async def main():
                                     smart_set.add(w)
                             sig["learned"] = True
                         break
+
                 if (time.time() - ts_parse(sig["alerted_at"])) > CFG["expire_days"] * 86400 and sig["peak_mult"] < 2:
                     sig["status"] = "expired"
                     sig["status_at"] = ts_iso()
@@ -872,17 +958,32 @@ async def main():
             meta["last_heartbeat"] = now_ts
             log.info(f"heartbeat sent — {int((now_ts - last_hb) / 60)} min since last")
 
-        if not meta.get("startup_sent_v7"):
+        if not meta.get("startup_sent_v8"):
             await tg(session,
-                     f"🤖 Bot started — {pkt_now()} PKT\n\n"
-                     f"✅ Scanner live\n"
-                     f"💤 Heartbeat every 1 hour\n"
-                     f"🎯 Signal = Telegram alert\n\n"
-                     f"Tracking: {len(state['signals'])} signals\n"
-                     f"Watchlist: {len(meta.get('near_misses') or [])}\n\n"
+                     f"🤖 Bot UPDATED v8 — {pkt_now()} PKT\n\n"
+                     f"✅ NEW: SL alerts (-15% warn, -25% cut)\n"
+                     f"✅ NEW: RugCheck fail = reject (bug fix)\n"
+                     f"✅ NEW: Pre-pump entry priority\n"
+                     f"✅ NEW: 7-day dead prune\n"
+                     f"✅ NEW: Volume min filter ($5k)\n"
+                     f"✅ NEW: Sell-pressure filter\n"
+                     f"✅ NEW: Heartbeat action tags\n\n"
+                     f"Tracking: {len(state['signals'])} | Watchlist: {len(meta.get('near_misses') or [])}\n\n"
                      f"Prime time: 6 PM – 2 AM PKT")
-            meta["startup_sent_v7"] = True
-            log.info("startup ping sent")
+            meta["startup_sent_v8"] = True
+            log.info("startup ping v8 sent")
+
+    # prune old dead/expired
+    prune_cutoff = time.time() - CFG["prune_dead_days"] * 86400
+    to_prune = [
+        m for m, s in state["signals"].items()
+        if s.get("status") in ("dead", "expired")
+        and ts_parse(s.get("status_at") or s.get("alerted_at", "")) < prune_cutoff
+    ]
+    for m in to_prune:
+        del state["signals"][m]
+    if to_prune:
+        log.info(f"pruned {len(to_prune)} old dead/expired signals")
 
     save_json(STATE, state)
     save_json(SMART, smart)
