@@ -52,7 +52,7 @@ CFG = {
     "rugcheck_delay": 3,
     "promote_score_penalty": 3,
     "smart_buy_max_h": 24,
-    "heartbeat_hours": 2,
+    "heartbeat_hours": 1,
 }
 
 def ts_iso():
@@ -838,15 +838,88 @@ async def main():
                 await tg(session, txt)
                 state["meta"]["last_daily"] = key
 
-        # ─── heartbeat ───
-        if (run_info["new_signals"] == 0 and
-            run_info["milestones"] == 0 and
-            run_info["deaths"] == 0):
-            now_ts = time.time()
-            last_hb = state["meta"].get("last_heartbeat", 0) or 0
-            if now_ts - last_hb > CFG["heartbeat_hours"] * 3600:
-                await tg(session, heartbeat_text(state, run_info))
-                state["meta"]["last_heartbeat"] = now_ts
+        def pkt_now():
+    """Current time in PKT (UTC+5)"""
+    from datetime import timedelta
+    return (datetime.now(timezone.utc) + timedelta(hours=5)).strftime("%I:%M %p")
+
+def heartbeat_text(state, run_info):
+    sigs = state["signals"]
+    live = [s for s in sigs.values() if s.get("status") not in ("dead", "expired")]
+    dead = [s for s in sigs.values() if s.get("status") == "dead"]
+    near = state["meta"].get("near_misses") or []
+
+    lines = [f"💤 Heartbeat — {pkt_now()} PKT", ""]
+
+    # ─── Run stats ───
+    lines.append(f"📡 Run: {run_info['total_mints']} mints "
+                 f"(🔥 trending {run_info.get('trending_hits', 0)})")
+    lines.append(f"   {run_info['fresh_pairs']} pairs → {run_info['checks_done']} checks")
+    sk = run_info.get("skips") or {}
+    if sk:
+        top_skips = sorted(sk.items(), key=lambda x: -x[1])[:4]
+        lines.append("   Skips: " + ", ".join(f"{k} {v}" for k, v in top_skips))
+    lines.append("")
+
+    # ─── Active trades ───
+    if live:
+        lines.append(f"📊 ACTIVE TRADES ({len(live)})")
+        lines.append("━" * 22)
+        for s in sorted(live, key=lambda x: -x.get("current_mult", 1)):
+            mult = s.get("current_mult", 1)
+            peak = s.get("peak_mult", 1)
+            age_h = int((time.time() - ts_parse(s["alerted_at"])) / 3600)
+
+            if mult >= 2:
+                emoji = "🚀"
+            elif mult >= 1.2:
+                emoji = "🟢"
+            elif mult >= 0.9:
+                emoji = "🟡"
+            elif mult >= 0.5:
+                emoji = "🟠"
+            else:
+                emoji = "🔴"
+
+            pnl = (mult - 1) * 100
+            lines.append(f"{emoji} ${s['symbol']}  {mult:.2f}x ({pnl:+.0f}%)")
+            lines.append(f"   Entry: ${s['entry_price']:.8f}")
+            lines.append(f"   Now:   ${s['last_price']:.8f}")
+            lines.append(f"   Peak:  {peak:.2f}x | Age: {age_h}h | {s.get('status','?')}")
+            # Milestone note
+            ms = s.get("milestone", 1)
+            if ms > 1:
+                lines.append(f"   🏆 Crossed {ms}x")
+            lines.append("")
+
+    # ─── Dead trades ───
+    if dead:
+        lines.append(f"💀 DEAD ({len(dead)})")
+        for s in sorted(dead, key=lambda x: x.get("status_at", ""))[-3:]:
+            lines.append(f"   ${s['symbol']}: {s.get('current_mult',0):.3f}x "
+                         f"(was {s.get('entry_price',0):.8f})")
+        lines.append("")
+
+    # ─── Watchlist ───
+    if near:
+        lines.append(f"👀 WATCHLIST ({len(near)}) — warming up")
+        for x in sorted(near, key=lambda i: -i["score"])[:5]:
+            lines.append(f"   ${x['symbol']}: {x['score']}/{x['threshold']} "
+                         f"({x['h1']:+.0f}%/1h, ${x['liq']:,.0f})")
+        lines.append("")
+
+    # ─── Summary ───
+    if not live and not dead and not near:
+        lines.append("No signals yet. Market slow.")
+    else:
+        best = max(live, key=lambda x: x.get("peak_mult", 1), default=None) if live else None
+        if best:
+            lines.append(f"🏆 Best active: ${best['symbol']} "
+                         f"{best.get('peak_mult',1):.2f}x peak")
+
+    lines.append("")
+    lines.append(f"⏱ Next heartbeat in 1h")
+    return "\n".join(lines)
 
     save_json(STATE, state)
     save_json(SMART, smart)
