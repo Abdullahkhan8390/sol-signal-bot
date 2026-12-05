@@ -1,0 +1,66 @@
+{
+  "signals": {
+    "HuY8cSA6utZPU3LobnnbHyJFqcRSQpB5nJVoYTyRpump": {
+      "mint": "HuY8cSA6utZPU3LobnnbHyJFqcRSQpB5nJVoYTyRpump",
+      "symbol": "QBTC",
+      "alerted_at": "2026-12-05T06:32:16.422261+00:00",
+      "entry_price": 0.0009723,
+      "entry_liq": 64553.94,
+      "score": 84,
+      "reasons": [
+        "V/L 12.5",
+        "4389 holders",
+        "age 2.9h",
+        "+44%/1h",
+        "b/s 1.4",
+        "LP locked",
+        "socials"
+      ],
+      "holders": 4389,
+      "top10": 27.6,
+      "rug_score": 30,
+      "age_h": 2.9,
+      "peak_mult": 1.0,
+      "current_mult": 1.0,
+      "last_price": 0.0009723,
+      "last_liq": 64553.94,
+      "status": "active",
+      "milestone": 1,
+      "last_checked": "2026-12-05T06:32:20.986788+00:00"
+    },
+    "DiuqGHDN5A8ov2XMEHzCZv7UXUtUGL7PUN7YgbWFpump": {
+      "mint": "DiuqGHDN5A8ov2XMEHzCZv7UXUtUGL7PUN7YgbWFpump",
+      "symbol": "PQSB",
+      "alerted_at": "2026-12-05T06:32:18.796221+00:00",
+      "entry_price": 0.0001249,
+      "entry_liq": 23807.83,
+      "score": 80,
+      "reasons": [
+        "V/L 31.5",
+        "1833 holders",
+        "top10 24%",
+        "age 3.0h",
+        "+29%/1h",
+        "clean",
+        "LP locked",
+        "socials"
+      ],
+      "holders": 1833,
+      "top10": 23.8,
+      "rug_score": 1,
+      "age_h": 3.1,
+      "peak_mult": 1.0,
+      "current_mult": 1.0,
+      "last_price": 0.0001249,
+      "last_liq": 23807.83,
+      "status": "active",
+      "milestone": 1,
+      "last_checked": "2026-12-05T06:32:20.986819+00:00"
+    }
+  },
+  "meta": {
+    "counter": 2,
+    "last_daily": null,
+    "last_run": "2026-12-05T06:32:20.986829+00:00"
+  }
+}
