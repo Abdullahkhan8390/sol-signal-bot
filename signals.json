@@ -21,12 +21,12 @@
       "rug_score": 30,
       "age_h": 2.9,
       "peak_mult": 1.0,
-      "current_mult": 0.796,
-      "last_price": 0.0007743,
-      "last_liq": 57526.9,
+      "current_mult": 0.568,
+      "last_price": 0.0005521,
+      "last_liq": 48448.69,
       "status": "active",
       "milestone": 1,
-      "last_checked": "2026-12-05T06:32:20.986788+00:00"
+      "last_checked": "2026-12-05T09:17:28.843101+00:00"
     },
     "DiuqGHDN5A8ov2XMEHzCZv7UXUtUGL7PUN7YgbWFpump": {
       "mint": "DiuqGHDN5A8ov2XMEHzCZv7UXUtUGL7PUN7YgbWFpump",
@@ -61,7 +61,7 @@
   },
   "meta": {
     "counter": 2,
-    "last_daily": null,
+    "last_daily": "2026-12-05",
     "last_run": "2026-12-05T06:32:20.986829+00:00",
     "last_heartbeat": 1796455723.6868403
   }
