@@ -1,3 +1,29 @@
 {
-  "wallets": {}
+  "wallets": {
+    "GYkK5N1CSHVk6QJ5eRVL1D21ScLhXZZdYikPt4iSF56m": {
+      "added_at": "2026-12-05T18:46:04.219665+00:00",
+      "from_token": "QUANTONK",
+      "from_mult": 4.065
+    },
+    "GuJ5e1WZD8ovQjCU68RXfGoXgtSdzumscU3Quv7WMDNS": {
+      "added_at": "2026-12-05T18:46:04.219681+00:00",
+      "from_token": "QUANTONK",
+      "from_mult": 4.065
+    },
+    "FikJr2xiHWYWjqopFXnzwvEhVQWJkSfebW2CRf2CjTFW": {
+      "added_at": "2026-12-05T18:46:04.219684+00:00",
+      "from_token": "QUANTONK",
+      "from_mult": 4.065
+    },
+    "7YxY7F6kK2Ho1wsgCwdPLAuSFrbLvpbw69yVwWVB8rFU": {
+      "added_at": "2026-12-05T18:46:04.219687+00:00",
+      "from_token": "QUANTONK",
+      "from_mult": 4.065
+    },
+    "GmB8g7LAqK4KKZFWP7RQ8ascxvE1VV45fDCj9bdsLENK": {
+      "added_at": "2026-12-05T18:46:04.219690+00:00",
+      "from_token": "QUANTONK",
+      "from_mult": 4.065
+    }
+  }
 }
