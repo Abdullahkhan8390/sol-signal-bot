@@ -24,21 +24,24 @@ CFG = {
     "min_liq_preferred": 20_000,
     "max_liq": 1_500_000,
 
-    # age
+    # age — normal
     "min_age_min": 10,
     "max_age_h": 48,
+    # age — trending pools allowed older
+    "max_age_h_trending": 168,  # 7 days
+    "min_holders_trending": 300,
 
     # safety
     "max_top10_pct": 30.0,
     "max_rug_score": 55,
     "max_creator_pct": 5.0,
 
-    # thresholds
-    "alert_score_normal": 70,
-    "alert_score_micro": 80,
-    "smart_override": 65,
+    # thresholds (slightly relaxed for better signal flow)
+    "alert_score_normal": 65,
+    "alert_score_micro": 75,
+    "smart_override": 60,
 
-    # pump protection (CRITICAL from real data)
+    # pump protection
     "max_h1_pct_hard": 300,
     "h1_late_penalty_from": 30,
 
@@ -49,7 +52,7 @@ CFG = {
 
     # performance
     "max_checks_per_run": 25,
-    "max_signals_per_run": 3,
+    "max_signals_per_run": 5,
     "rugcheck_delay": 3,
     "promote_score_penalty": 3,
     "smart_buy_max_h": 24,
@@ -130,8 +133,7 @@ async def fetch_gecko_new(session):
                                headers=headers,
                                timeout=aiohttp.ClientTimeout(total=20)) as r:
             if r.status != 200:
-                body = (await r.text())[:200]
-                log.warning(f"gecko new {r.status}: {body}")
+                log.warning(f"gecko new {r.status}: {(await r.text())[:200]}")
                 return {}
             data = await r.json()
             for p in (data.get("data") or []):
@@ -146,7 +148,6 @@ async def fetch_gecko_new(session):
     return found
 
 async def fetch_gecko_trending(session):
-    """NEW source — trending pools (already gaining, higher quality)"""
     found = {}
     headers = {"Accept": "application/json;version=20230302"}
     for page in (1, 2, 3):
@@ -158,8 +159,7 @@ async def fetch_gecko_trending(session):
                 timeout=aiohttp.ClientTimeout(total=20),
             ) as r:
                 if r.status != 200:
-                    body = (await r.text())[:200]
-                    log.warning(f"gecko trending p{page} {r.status}: {body}")
+                    log.warning(f"gecko trending p{page} {r.status}")
                     break
                 data = await r.json()
                 items = data.get("data") or []
@@ -275,8 +275,8 @@ async def learn_winners(session, mint):
     return first
 
 # ───────────── filters ─────────────
-def cheap_reject(pair):
-    """Fast reject, no API call. Includes pump protection."""
+def cheap_reject(pair, source, rep_holders=None):
+    """Fast reject. Now source-aware for age limit."""
     liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
     age_m = (time.time() * 1000 - (pair.get("pairCreatedAt") or 0)) / 60000
     if liq < CFG["min_liq_hard"]:
@@ -285,8 +285,12 @@ def cheap_reject(pair):
         return "big_liq"
     if age_m < CFG["min_age_min"]:
         return "fresh"
-    if age_m > CFG["max_age_h"] * 60:
+
+    # age limit — different for trending
+    max_h = CFG["max_age_h_trending"] if source == "trending" else CFG["max_age_h"]
+    if age_m > max_h * 60:
         return "stale"
+
     try:
         price = float(pair.get("priceUsd") or 0)
     except:
@@ -294,7 +298,6 @@ def cheap_reject(pair):
     if price <= 0:
         return "no_price"
 
-    # ⚠️ CRITICAL: late entry protection
     h1 = (pair.get("priceChange") or {}).get("h1", 0) or 0
     if h1 > CFG["max_h1_pct_hard"]:
         return "pump_late_h1"
@@ -314,7 +317,6 @@ def deep_reject(pair, rep):
     if top10 > CFG["max_top10_pct"]:
         return "top10_high"
 
-    # ⚠️ NEW: creator balance check
     creator_bal = rep.get("creatorBalance") or 0
     total_supply = rep.get("token", {}).get("supply") or 0
     if creator_bal and total_supply:
@@ -330,7 +332,6 @@ def deep_reject(pair, rep):
     return None
 
 def score_pair(pair, rep, smart_hits, mint):
-    """UPDATED with pump protection and better V/L handling"""
     liq = max((pair.get("liquidity") or {}).get("usd", 0) or 0, 1)
     vol = (pair.get("volume") or {}).get("h24", 0) or 0
     vl = vol / liq
@@ -346,86 +347,76 @@ def score_pair(pair, rep, smart_hits, mint):
     score = 0
     breakdown = []
 
-    # V/L — FIXED: penalty for extreme ratios (pump phase)
     if 2 <= vl <= 8:
-        score += 20; breakdown.append(f"+20 V/L {vl:.1f} (organic)")
+        score += 20; breakdown.append(f"+20 V/L {vl:.1f}")
     elif 8 < vl <= 15:
-        score += 10; breakdown.append(f"+10 V/L {vl:.1f} (active)")
+        score += 10; breakdown.append(f"+10 V/L {vl:.1f}")
     elif 15 < vl <= 25:
-        score += 3;  breakdown.append(f"+3 V/L {vl:.1f} (high)")
+        score += 3;  breakdown.append(f"+3 V/L {vl:.1f}")
     elif vl > 25:
-        score -= 10; breakdown.append(f"-10 V/L {vl:.1f} (PUMP PHASE)")
+        score -= 10; breakdown.append(f"-10 V/L {vl:.1f} pump")
     elif vl > 1:
         score += 5;  breakdown.append(f"+5 V/L {vl:.1f}")
 
-    # Holders
     if 250 <= n <= 5000:
         score += 15; breakdown.append(f"+15 {n} holders")
     elif n > 100:
-        score += 7;  breakdown.append(f"+7 {n} holders (growing)")
+        score += 7;  breakdown.append(f"+7 {n} holders")
 
-    # Top 10 concentration
     if 0 < top10 <= 20:
-        score += 15; breakdown.append(f"+15 top10 {top10:.0f}% (healthy)")
+        score += 15; breakdown.append(f"+15 top10 {top10:.0f}%")
     elif top10 <= 25:
         score += 10; breakdown.append(f"+10 top10 {top10:.0f}%")
     elif top10 <= 30:
-        score += 5;  breakdown.append(f"+5 top10 {top10:.0f}% (watch)")
+        score += 5;  breakdown.append(f"+5 top10 {top10:.0f}%")
 
-    # Age
     if 30 <= age_m <= 1440:
-        score += 10; breakdown.append("+10 age sweet spot")
+        score += 10; breakdown.append("+10 age 30m-24h")
     elif 1440 < age_m <= 2880:
-        score += 5;  breakdown.append("+5 older token")
+        score += 5;  breakdown.append("+5 age 24-48h")
+    elif age_m > 2880:
+        score += 2;  breakdown.append("+2 established")
 
-    # h1 momentum — FIXED: penalty for late entry
     if 15 <= h1 < 30:
-        score += 10; breakdown.append(f"+10 +{h1:.0f}%/1h (sweet)")
+        score += 10; breakdown.append(f"+10 {h1:+.0f}%/1h")
     elif 5 <= h1 < 15:
-        score += 5;  breakdown.append(f"+5 +{h1:.0f}%/1h")
+        score += 5;  breakdown.append(f"+5 {h1:+.0f}%/1h")
     elif 30 <= h1 < 60:
-        score -= 3;  breakdown.append(f"-3 +{h1:.0f}%/1h (late)")
+        score -= 3;  breakdown.append(f"-3 {h1:+.0f}%/1h late")
     elif 60 <= h1 < 100:
-        score -= 10; breakdown.append(f"-10 +{h1:.0f}%/1h (very late)")
+        score -= 10; breakdown.append(f"-10 {h1:+.0f}%/1h v.late")
     elif 100 <= h1 < 300:
-        score -= 20; breakdown.append(f"-20 +{h1:.0f}%/1h (already pumped)")
+        score -= 20; breakdown.append(f"-20 {h1:+.0f}%/1h pumped")
     elif h1 < -20:
-        score -= 10; breakdown.append(f"-10 {h1:.0f}%/1h (dumping)")
+        score -= 10; breakdown.append(f"-10 {h1:+.0f}%/1h dump")
 
-    # Buy/Sell
     if 1.2 <= bs <= 4.0:
-        score += 10; breakdown.append(f"+10 B/S {bs:.1f}x")
+        score += 10; breakdown.append(f"+10 B/S {bs:.1f}")
     elif bs < 0.8:
-        score -= 5;  breakdown.append(f"-5 B/S {bs:.1f}x (sell pressure)")
+        score -= 5;  breakdown.append(f"-5 B/S {bs:.1f}")
 
-    # RugScore (reduced weight — proved unreliable)
     rs = rep.get("score_normalised") or 100
     if rs <= 20:
-        score += 4;  breakdown.append(f"+4 rugcheck {rs:.0f}")
+        score += 4;  breakdown.append(f"+4 rug {rs:.0f}")
 
-    # LP locked
     if any((m.get("lp") or {}).get("lpLockedPct", 0) > 90 for m in (rep.get("markets") or [])):
         score += 7; breakdown.append("+7 LP locked")
 
-    # Socials
     info = pair.get("info") or {}
     if info.get("socials") or info.get("websites"):
         score += 5; breakdown.append("+5 socials")
 
-    # Smart money
-    score += len(smart_hits) * 10
     if smart_hits:
-        breakdown.append(f"+{len(smart_hits)*10} smart money")
+        score += len(smart_hits) * 10
+        breakdown.append(f"+{len(smart_hits)*10} smart")
 
-    # Boost penalty
     if (pair.get("boosts") or {}).get("active"):
         score -= CFG["promote_score_penalty"]
-        breakdown.append(f"-{CFG['promote_score_penalty']} paid boost")
+        breakdown.append(f"-{CFG['promote_score_penalty']} boost")
 
-    # pump.fun warning
     if is_pumpfun(mint):
         score -= 5
-        breakdown.append("-5 pump.fun token (higher rug rate)")
+        breakdown.append("-5 pump.fun")
 
     return min(max(score, 0), 100), breakdown
 
@@ -453,12 +444,12 @@ def build_reasons(sig):
     elif t <= 30:
         warn.append(f"⚠️ Top10: {t:.0f}%")
     else:
-        bad.append(f"🚫 Top10 concentrated: {t:.0f}%")
+        bad.append(f"🚫 Top10: {t:.0f}% concentrated")
 
     vl = M["vol_liq"]
-    if vl >= 3 and vl <= 8:
+    if 3 <= vl <= 8:
         good.append(f"✅ V/L {vl:.1f}x (organic)")
-    elif vl >= 1.5 and vl <= 15:
+    elif 1.5 <= vl <= 15:
         good.append(f"✅ V/L {vl:.1f}x")
     elif vl > 25:
         warn.append(f"⚠️ V/L {vl:.1f}x — pump phase, retrace risk")
@@ -473,50 +464,52 @@ def build_reasons(sig):
 
     h1 = M["h1"]
     if 15 <= h1 < 30:
-        good.append(f"✅ +{h1:.0f}%/1h (sweet spot)")
+        good.append(f"✅ +{h1:.0f}%/1h (sweet)")
     elif 30 <= h1 < 100:
-        warn.append(f"⚠️ Already +{h1:.0f}%/1h — WAIT FOR RETRACE")
+        warn.append(f"⚠️ +{h1:.0f}%/1h — WAIT FOR RETRACE")
     elif h1 >= 100:
-        warn.append(f"⚠️ Already +{h1:.0f}%/1h — LATE, DO NOT FOMO")
+        warn.append(f"⚠️ +{h1:.0f}%/1h — LATE, NO FOMO")
 
     if M["boost"]:
-        warn.append("⚠️ Paid boost active — likely promoted")
-
+        warn.append("⚠️ Paid boost active")
     if sig.get("pumpfun"):
-        warn.append("⚠️ Pump.fun token — 60%+ rug rate")
+        warn.append("⚠️ Pump.fun token — high rug rate")
+    if sig.get("source") == "trending":
+        good.append("🔥 Trending pool (real volume)")
 
     for w in sig["smart_hits"][:3]:
-        good.append(f"🟢 Smart wallet {w[:4]}..{w[-4:]} bought")
+        good.append(f"🟢 Smart wallet {w[:4]}..{w[-4:]}")
 
     rs = S["rug_score"]
     if rs <= 20:
         good.append(f"✅ RugCheck {rs:.0f}/100")
     elif rs > 40:
-        warn.append(f"⚠️ RugCheck {rs:.0f}/100 (proved unreliable — not a real guarantee)")
+        warn.append(f"⚠️ RugCheck {rs:.0f}/100")
 
     if sig.get("tier") == "micro":
-        warn.append(f"🎲 Micro pool (${sig['entry_liq']:,.0f}) — high risk")
+        warn.append(f"🎲 Micro pool (${sig['entry_liq']:,.0f})")
 
     if bad:
         return "🚫 AVOID", "avoid", good + warn + bad
     if len(warn) >= 2:
         return "⚠️ WATCH (risky)", "watch", good + warn + bad
-    if len(warn) == 1 or (sig["score"] < 80 and not sig["smart_hits"]):
-        return "🟡 WATCH (wait for confirmation)", "watch", good + warn + bad
-    return "✅ BUY (strong setup)", "buy", good + warn + bad
+    if len(warn) == 1 or (sig["score"] < 75 and not sig["smart_hits"]):
+        return "🟡 WATCH (wait)", "watch", good + warn + bad
+    return "✅ BUY (strong)", "buy", good + warn + bad
 
 # ───────────── messages ─────────────
 def signal_text(idx, sig, verdict, reasons):
     tier = sig.get("tier", "normal")
     badge = "🎲 MICRO" if tier == "micro" else ("📊 NORMAL" if tier == "normal" else "🐋 LARGE")
+    src = "🔥 Trending" if sig.get("source") == "trending" else "🆕 Fresh"
     h1 = sig["metrics"]["h1"]
     warn_entry = ""
     if h1 >= 30:
-        warn_entry = f"\n⚠️ ALREADY +{h1:.0f}%/1h — wait for -10 to -15% retrace before entering!\n"
+        warn_entry = f"\n⚠️ ALREADY +{h1:.0f}%/1h — WAIT for -10 to -15% retrace!\n"
 
     return f"""🎯 SIGNAL #{idx} — ${sig['symbol']}
 
-{verdict}  ·  {badge}
+{verdict}  ·  {badge}  ·  {src}
 Score: {sig['score']}/100
 {warn_entry}
 💰 Entry: ${sig['entry_price']:.8f}
@@ -525,6 +518,9 @@ Score: {sig['score']}/100
 
 📊 REASONS:
 {chr(10).join(reasons)}
+
+🧮 SCORE:
+{chr(10).join(sig.get('score_breakdown', []))}
 
 🔗 dexscreener.com/solana/{sig['mint']}
 
@@ -537,19 +533,17 @@ def milestone_text(sig, m):
 Entry ${sig['entry_price']:.8f} → Now ${sig['last_price']:.8f} ({sig['current_mult']:.2f}x)
 Peak {sig['peak_mult']:.2f}x | {age_h}h ago
 
-💡 Profit zone — book 25-50%
+💡 Book 25-50%
 
 🔗 dexscreener.com/solana/{sig['mint']}"""
 
 def dead_text(sig):
-    return f"""💀 DEAD / RUG — ${sig['symbol']}
+    return f"""💀 DEAD — ${sig['symbol']}
 
 {sig['current_mult']:.2f}x (peak {sig['peak_mult']:.2f}x)
 Liq ${sig['last_liq']:,.0f} (was ${sig['entry_liq']:,.0f})
-Score was {sig.get('score', '?')} — rugcheck was {sig.get('safety', {}).get('rug_score', '?')}
 
-⚠️ Note: this was a signal that FAILED.
-Cut it. Next opportunity."""
+Cut it. Next signal."""
 
 def daily_text(state):
     sigs = list(state["signals"].values())
@@ -559,12 +553,10 @@ def daily_text(state):
     dead = [s for s in sigs if s.get("status") == "dead"]
     h2 = sum(1 for s in sigs if s.get("peak_mult", 1) >= 2)
     h5 = sum(1 for s in sigs if s.get("peak_mult", 1) >= 5)
-    h10 = sum(1 for s in sigs if s.get("peak_mult", 1) >= 10)
     best = max(sigs, key=lambda s: s.get("peak_mult", 1))
     lines = ["📊 DAILY REPORT", ""]
-    lines.append(f"Total signals: {len(sigs)}")
-    lines.append(f"🟢 Active: {len(live)} | 💀 Dead: {len(dead)}")
-    lines.append(f"🚀 Hit 2x: {h2} | 5x: {h5} | 10x: {h10}")
+    lines.append(f"Total: {len(sigs)} | Active: {len(live)} | Dead: {len(dead)}")
+    lines.append(f"🚀 2x: {h2} | 5x: {h5}")
     lines.append(f"🏆 Best: ${best['symbol']} ({best['peak_mult']:.2f}x)")
     if live:
         lines.append("\nTop live:")
@@ -577,16 +569,13 @@ def heartbeat_text(state, run_info):
     live = [s for s in sigs.values() if s.get("status") not in ("dead", "expired")]
     best = max(live, key=lambda s: s.get("peak_mult", 1.0), default=None)
     lines = ["💤 Heartbeat — bot alive", ""]
-    lines.append(f"Mints scanned: {run_info['total_mints']}")
+    lines.append(f"Mints: {run_info['total_mints']} (trending {run_info.get('trending_hits', 0)})")
     lines.append(f"Fresh pairs: {run_info['fresh_pairs']}")
-    lines.append(f"Trending hits: {run_info.get('trending_hits', 0)}")
-    lines.append(f"Rugchecks: {run_info['checks_done']}")
-    lines.append(f"Filters: {run_info['skips']}")
-    lines.append(f"Total tracked: {len(sigs)} | Active: {len(live)}")
+    lines.append(f"Checks: {run_info['checks_done']}")
+    lines.append(f"Skips: {run_info['skips']}")
+    lines.append(f"Tracked: {len(sigs)} | Active: {len(live)}")
     if best:
-        lines.append(f"Best active: ${best['symbol']} {best.get('peak_mult',1):.2f}x")
-    lines.append("")
-    lines.append("(No new signal this window — filters working)")
+        lines.append(f"Best: ${best['symbol']} {best.get('peak_mult',1):.2f}x")
     return "\n".join(lines)
 
 # ───────────── main ─────────────
@@ -608,16 +597,14 @@ async def main():
         gn = await fetch_gecko_new(session)
         gt = await fetch_gecko_trending(session)
 
-        # trending gets priority (better quality)
         all_mints = {**ds, **gn, **gt}
         log.info(f"mints: {len(all_mints)} | gecko_new={len(gn)} trending={len(gt)} dex={len(ds)}")
         run_info["total_mints"] = len(all_mints)
         run_info["trending_hits"] = len(gt)
 
         fresh = [m for m in all_mints if m not in state["signals"]]
-        # priority: trending first, then others
         fresh.sort(key=lambda m: 0 if all_mints.get(m) == "trending" else 1)
-        pairs = await get_pairs(session, fresh[:100]) if fresh else {}
+        pairs = await get_pairs(session, fresh[:120]) if fresh else {}
         log.info(f"fresh pairs: {len(pairs)}")
         run_info["fresh_pairs"] = len(pairs)
 
@@ -628,7 +615,6 @@ async def main():
         candidates = []
         checks_done = 0
 
-        # iterate trending first
         ordered = sorted(pairs.items(),
                          key=lambda kv: 0 if all_mints.get(kv[0]) == "trending" else 1)
 
@@ -636,10 +622,11 @@ async def main():
             if len(candidates) >= CFG["max_signals_per_run"]:
                 break
             if checks_done >= CFG["max_checks_per_run"]:
-                log.info(f"check cap hit at {checks_done}")
+                log.info(f"check cap at {checks_done}")
                 break
 
-            r = cheap_reject(pair)
+            source = all_mints.get(mint)
+            r = cheap_reject(pair, source)
             if r:
                 bump(r)
                 continue
@@ -653,6 +640,13 @@ async def main():
                 bump(r)
                 continue
 
+            # trending extra requirement: min holders
+            if source == "trending":
+                n = rep.get("totalHolders") or len(rep.get("topHolders") or [])
+                if n < CFG["min_holders_trending"]:
+                    bump("trending_low_holders")
+                    continue
+
             smart_hits = await detect_smart_buys(session, mint, smart_set)
             score, breakdown = score_pair(pair, rep, smart_hits, mint)
 
@@ -663,13 +657,19 @@ async def main():
                 threshold = min(threshold, CFG["smart_override"])
 
             if score < threshold:
+                # 🔍 VISIBILITY: log what got rejected
+                sym = pair["baseToken"]["symbol"]
+                h1 = (pair.get("priceChange") or {}).get("h1", 0) or 0
+                vol = (pair.get("volume") or {}).get("h24", 0) or 0
+                vl = vol / max(liq, 1)
+                log.info(f"  score_low: ${sym} {score}/{threshold} | liq=${liq:,.0f} h1={h1:+.0f}% V/L={vl:.1f} | {' '.join(breakdown[:4])}")
                 bump("score_low")
                 continue
 
             candidates.append({
                 "mint": mint, "pair": pair, "rep": rep,
                 "score": score, "smart_hits": smart_hits,
-                "breakdown": breakdown, "source": all_mints.get(mint),
+                "breakdown": breakdown, "source": source,
             })
 
         run_info["skips"] = skips
