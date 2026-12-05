@@ -22,8 +22,8 @@
       "age_h": 2.9,
       "peak_mult": 1.0,
       "current_mult": 0.801,
-      "last_price": 0.0007784,
-      "last_liq": 57546.81,
+      "last_price": 0.0007785,
+      "last_liq": 57717.14,
       "status": "active",
       "milestone": 1,
       "last_checked": "2026-12-05T06:32:20.986788+00:00"
@@ -50,12 +50,13 @@
       "rug_score": 1,
       "age_h": 3.1,
       "peak_mult": 1.0,
-      "current_mult": 0.391,
-      "last_price": 4.882e-05,
-      "last_liq": 14547.82,
-      "status": "active",
+      "current_mult": 0.012,
+      "last_price": 1.48e-06,
+      "last_liq": 1701.77,
+      "status": "dead",
       "milestone": 1,
-      "last_checked": "2026-12-05T06:32:20.986819+00:00"
+      "last_checked": "2026-12-05T06:32:20.986819+00:00",
+      "status_at": "2026-12-05T07:18:59.567899+00:00"
     }
   },
   "meta": {
