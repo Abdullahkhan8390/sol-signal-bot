@@ -22,14 +22,16 @@ jobs:
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
-      - name: Commit signals.json
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+      - name: Commit state
         run: |
           git config user.name "signal-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add signals.json
+          git add signals.json smart_wallets.json
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "update signals [skip ci]"
+            git commit -m "update [skip ci]"
             git push
           fi
+          
