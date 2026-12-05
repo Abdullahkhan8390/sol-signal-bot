@@ -19,12 +19,33 @@ STATE = Path("signals.json")
 SMART = Path("smart_wallets.json")
 
 CFG = {
-    "min_liq": 20_000, "max_liq": 1_500_000,
-    "min_age_min": 10, "max_age_h": 48,
-    "max_top10_pct": 30.0, "max_rug_score": 55,
-    "alert_score": 70, "smart_override_score": 65,
-    "dead_liq": 3_000, "dead_mult": 0.30, "expire_days": 7,
-    "max_check_per_run": 20,
+    # liquidity tiers
+    "min_liq_hard": 8_000,
+    "min_liq_preferred": 20_000,
+    "max_liq": 1_500_000,
+
+    # age
+    "min_age_min": 10,
+    "max_age_h": 48,
+
+    # safety
+    "max_top10_pct": 30.0,
+    "max_rug_score": 55,
+
+    # thresholds
+    "alert_score_normal": 70,
+    "alert_score_micro": 80,
+    "smart_override": 65,
+
+    # tracking
+    "dead_liq": 3_000,
+    "dead_mult": 0.30,
+    "expire_days": 7,
+
+    # performance
+    "max_checks_per_run": 25,
+    "max_signals_per_run": 3,
+    "rugcheck_delay": 3,
     "promote_score_penalty": 3,
     "smart_buy_max_h": 24,
     "heartbeat_hours": 2,
@@ -148,7 +169,7 @@ async def fetch_rugcheck(session, mint):
         pass
     return {}
 
-# ───────────── smart wallets (Helius) ─────────────
+# ───────────── smart wallets ─────────────
 async def detect_smart_buys(session, mint, smart_set):
     if not HELIUS or not smart_set:
         return []
@@ -212,19 +233,38 @@ async def learn_winners(session, mint):
             break
     return first
 
-# ───────────── filters + score ─────────────
-def hard_reject(pair, rep):
+# ───────────── filters ─────────────
+def cheap_reject(pair):
+    """Fast reject — no API call"""
     liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
     age_m = (time.time() * 1000 - (pair.get("pairCreatedAt") or 0)) / 60000
-    if liq < CFG["min_liq"]:                                        return "low_liq"
-    if liq > CFG["max_liq"]:                                        return "big_liq"
-    if age_m < CFG["min_age_min"]:                                  return "fresh"
-    if age_m > CFG["max_age_h"] * 60:                               return "stale"
-    if rep.get("mintAuthority"):                                    return "auth"
-    if rep.get("freezeAuthority"):                                  return "auth"
-    if (rep.get("score_normalised") or 0) > CFG["max_rug_score"]:   return "rug_high"
+    if liq < CFG["min_liq_hard"]:
+        return "low_liq"
+    if liq > CFG["max_liq"]:
+        return "big_liq"
+    if age_m < CFG["min_age_min"]:
+        return "fresh"
+    if age_m > CFG["max_age_h"] * 60:
+        return "stale"
+    try:
+        price = float(pair.get("priceUsd") or 0)
+    except:
+        price = 0
+    if price <= 0:
+        return "no_price"
+    return None
+
+def deep_reject(pair, rep):
+    """Expensive reject — needs rugcheck data"""
+    if rep.get("mintAuthority"):
+        return "auth"
+    if rep.get("freezeAuthority"):
+        return "auth"
+    if (rep.get("score_normalised") or 0) > CFG["max_rug_score"]:
+        return "rug_high"
     top10 = sum((h.get("pct") or 0) for h in (rep.get("topHolders") or [])[:10])
-    if top10 > CFG["max_top10_pct"]:                                return "top10_high"
+    if top10 > CFG["max_top10_pct"]:
+        return "top10_high"
     if any((r.get("level") or "") == "danger" for r in (rep.get("risks") or [])):
         return "danger"
     return None
@@ -243,17 +283,28 @@ def score_pair(pair, rep, smart_hits):
     bs = b / s
 
     score = 0
-    if 2 <= vl <= 15:       score += 20
-    elif vl > 1:            score += 10
-    if 250 <= n <= 5000:    score += 15
-    elif n > 100:           score += 7
-    if 0 < top10 <= 25:     score += 15
-    elif top10 <= 35:       score += 7
-    if 30 <= age_m <= 1440: score += 10
-    if 15 < h1 < 300:       score += 10
-    elif h1 > 500:          score -= 15
-    if 1.2 <= bs <= 4.0:    score += 10
-    if (rep.get("score_normalised") or 100) <= 20: score += 8
+    if 2 <= vl <= 15:
+        score += 20
+    elif vl > 1:
+        score += 10
+    if 250 <= n <= 5000:
+        score += 15
+    elif n > 100:
+        score += 7
+    if 0 < top10 <= 25:
+        score += 15
+    elif top10 <= 35:
+        score += 7
+    if 30 <= age_m <= 1440:
+        score += 10
+    if 15 < h1 < 300:
+        score += 10
+    elif h1 > 500:
+        score -= 15
+    if 1.2 <= bs <= 4.0:
+        score += 10
+    if (rep.get("score_normalised") or 100) <= 20:
+        score += 8
     if any((m.get("lp") or {}).get("lpLockedPct", 0) > 90 for m in (rep.get("markets") or [])):
         score += 7
     info = pair.get("info") or {}
@@ -322,6 +373,9 @@ def build_reasons(sig):
     elif rs > 40:
         warn.append(f"⚠️ RugCheck {rs:.0f}/100")
 
+    if sig.get("tier") == "micro":
+        warn.append(f"🎲 Micro pool (${sig['entry_liq']:,.0f}) — high risk, early entry")
+
     if bad:
         return "🚫 AVOID", "avoid", good + warn + bad
     if len(warn) >= 2:
@@ -332,9 +386,11 @@ def build_reasons(sig):
 
 # ───────────── messages ─────────────
 def signal_text(idx, sig, verdict, reasons):
+    tier = sig.get("tier", "normal")
+    badge = "🎲 MICRO" if tier == "micro" else ("📊 NORMAL" if tier == "normal" else "🐋 LARGE")
     return f"""🎯 SIGNAL #{idx} — ${sig['symbol']}
 
-{verdict}
+{verdict}  ·  {badge}
 Score: {sig['score']}/100
 
 💰 Entry: ${sig['entry_price']:.8f}
@@ -395,6 +451,7 @@ def heartbeat_text(state, run_info):
     lines = ["💤 Heartbeat — bot alive", ""]
     lines.append(f"Mints scanned: {run_info['total_mints']}")
     lines.append(f"Fresh pairs: {run_info['fresh_pairs']}")
+    lines.append(f"Rugchecks: {run_info['checks_done']}")
     lines.append(f"Filters: {run_info['skips']}")
     lines.append(f"Total tracked: {len(sigs)} | Active: {len(live)}")
     if best:
@@ -412,8 +469,10 @@ async def main():
     smart.setdefault("wallets", {})
     smart_set = set(smart["wallets"].keys())
 
-    run_info = {"total_mints": 0, "fresh_pairs": 0, "skips": {},
-                "new_signals": 0, "milestones": 0, "deaths": 0}
+    run_info = {
+        "total_mints": 0, "fresh_pairs": 0, "skips": {}, "checks_done": 0,
+        "new_signals": 0, "milestones": 0, "deaths": 0,
+    }
 
     async with aiohttp.ClientSession() as session:
         ds = await fetch_dex_mints(session)
@@ -432,41 +491,58 @@ async def main():
             skips[r] = skips.get(r, 0) + 1
 
         candidates = []
-        for mint, pair in pairs.items():
-            if len(candidates) >= CFG["max_check_per_run"]:
-                break
-            rep = await fetch_rugcheck(session, mint)
-            await asyncio.sleep(4)
+        checks_done = 0
 
-            r = hard_reject(pair, rep)
+        for mint, pair in pairs.items():
+            if len(candidates) >= CFG["max_signals_per_run"]:
+                break
+            if checks_done >= CFG["max_checks_per_run"]:
+                log.info(f"check cap hit at {checks_done}")
+                break
+
+            # 1. cheap filter (no API call)
+            r = cheap_reject(pair)
             if r:
                 bump(r)
                 continue
 
-            try:
-                price = float(pair.get("priceUsd") or 0)
-            except:
-                price = 0
-            if price <= 0:
-                bump("no_price")
+            # 2. expensive filter (rugcheck)
+            checks_done += 1
+            rep = await fetch_rugcheck(session, mint)
+            await asyncio.sleep(CFG["rugcheck_delay"])
+
+            r = deep_reject(pair, rep)
+            if r:
+                bump(r)
                 continue
 
+            # 3. score + tier check
             smart_hits = await detect_smart_buys(session, mint, smart_set)
             score = score_pair(pair, rep, smart_hits)
-            thr = CFG["smart_override_score"] if smart_hits else CFG["alert_score"]
-            if score < thr:
+
+            liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
+            is_micro = liq < CFG["min_liq_preferred"]
+            threshold = CFG["alert_score_micro"] if is_micro else CFG["alert_score_normal"]
+            if smart_hits:
+                threshold = min(threshold, CFG["smart_override"])
+
+            if score < threshold:
                 bump("score_low")
                 continue
 
-            candidates.append({"mint": mint, "pair": pair, "rep": rep,
-                               "score": score, "smart_hits": smart_hits})
+            candidates.append({
+                "mint": mint, "pair": pair, "rep": rep,
+                "score": score, "smart_hits": smart_hits,
+                "is_micro": is_micro,
+            })
 
         run_info["skips"] = skips
-        log.info(f"skips: {skips}")
+        run_info["checks_done"] = checks_done
+        log.info(f"skips: {skips} | checks: {checks_done}")
         candidates.sort(key=lambda x: -x["score"])
 
-        # ─── fire new signals ───
-        for c in candidates[:5]:
+        # ─── fire signals ───
+        for c in candidates[:CFG["max_signals_per_run"]]:
             mint = c["mint"]
             pair = c["pair"]
             rep = c["rep"]
@@ -486,6 +562,13 @@ async def main():
             bs = b / s
             h1 = (pair.get("priceChange") or {}).get("h1", 0) or 0
 
+            if liq < CFG["min_liq_preferred"]:
+                tier = "micro"
+            elif liq < 200_000:
+                tier = "normal"
+            else:
+                tier = "large"
+
             state["meta"]["counter"] += 1
             sig = {
                 "mint": mint,
@@ -495,6 +578,7 @@ async def main():
                 "entry_liq": liq,
                 "mcap": (pair.get("marketCap") or 0),
                 "score": c["score"],
+                "tier": tier,
                 "age_h": round((time.time() * 1000 - (pair.get("pairCreatedAt") or 0)) / 3600000, 1),
                 "holders": rep.get("totalHolders") or len(rep.get("topHolders") or []),
                 "smart_hits": c["smart_hits"],
@@ -522,7 +606,7 @@ async def main():
             await tg(session, signal_text(state["meta"]["counter"], sig, verdict, reasons))
             run_info["new_signals"] += 1
 
-        # ─── track live signals ───
+        # ─── track live ───
         live_mints = [m for m, s in state["signals"].items() if s.get("status") not in ("dead", "expired")]
         if live_mints:
             live_pairs = await get_pairs(session, live_mints)
@@ -575,7 +659,7 @@ async def main():
                     sig["status"] = "expired"
                     sig["status_at"] = ts_iso()
 
-        # ─── daily summary (8 AM UTC = 1 PM PKT) ───
+        # ─── daily ───
         now = datetime.now(timezone.utc)
         key = now.replace(hour=8, minute=0, second=0, microsecond=0).date().isoformat()
         if now.hour >= 8 and state["meta"].get("last_daily") != key:
@@ -584,7 +668,7 @@ async def main():
                 await tg(session, txt)
                 state["meta"]["last_daily"] = key
 
-        # ─── heartbeat (silent window) ───
+        # ─── heartbeat ───
         if (run_info["new_signals"] == 0 and
             run_info["milestones"] == 0 and
             run_info["deaths"] == 0):
