@@ -19,38 +19,34 @@ STATE = Path("signals.json")
 SMART = Path("smart_wallets.json")
 
 CFG = {
-    # liquidity
     "min_liq_hard": 8_000,
     "min_liq_preferred": 20_000,
     "max_liq": 1_500_000,
 
-    # age — normal
     "min_age_min": 10,
     "max_age_h": 48,
-    # age — trending pools allowed older
-    "max_age_h_trending": 168,  # 7 days
+    "max_age_h_trending": 168,
     "min_holders_trending": 300,
 
-    # safety
     "max_top10_pct": 30.0,
     "max_rug_score": 55,
     "max_creator_pct": 5.0,
 
-    # thresholds (slightly relaxed for better signal flow)
     "alert_score_normal": 65,
     "alert_score_micro": 75,
     "smart_override": 60,
 
-    # pump protection
+    # NEW: watchlist
+    "watchlist_threshold": 55,
+    "watchlist_keep_hours": 6,
+
     "max_h1_pct_hard": 300,
     "h1_late_penalty_from": 30,
 
-    # tracking
     "dead_liq": 3_000,
     "dead_mult": 0.30,
     "expire_days": 7,
 
-    # performance
     "max_checks_per_run": 25,
     "max_signals_per_run": 5,
     "rugcheck_delay": 3,
@@ -275,8 +271,7 @@ async def learn_winners(session, mint):
     return first
 
 # ───────────── filters ─────────────
-def cheap_reject(pair, source, rep_holders=None):
-    """Fast reject. Now source-aware for age limit."""
+def cheap_reject(pair, source):
     liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
     age_m = (time.time() * 1000 - (pair.get("pairCreatedAt") or 0)) / 60000
     if liq < CFG["min_liq_hard"]:
@@ -286,7 +281,6 @@ def cheap_reject(pair, source, rep_holders=None):
     if age_m < CFG["min_age_min"]:
         return "fresh"
 
-    # age limit — different for trending
     max_h = CFG["max_age_h_trending"] if source == "trending" else CFG["max_age_h"]
     if age_m > max_h * 60:
         return "stale"
@@ -358,7 +352,10 @@ def score_pair(pair, rep, smart_hits, mint):
     elif vl > 1:
         score += 5;  breakdown.append(f"+5 V/L {vl:.1f}")
 
-    if 250 <= n <= 5000:
+    # FIXED: 5000+ holders now correctly gets +15 (was +7 - bug)
+    if n >= 5000:
+        score += 15; breakdown.append(f"+15 {n} holders (established)")
+    elif 250 <= n < 5000:
         score += 15; breakdown.append(f"+15 {n} holders")
     elif n > 100:
         score += 7;  breakdown.append(f"+7 {n} holders")
@@ -469,6 +466,8 @@ def build_reasons(sig):
         warn.append(f"⚠️ +{h1:.0f}%/1h — WAIT FOR RETRACE")
     elif h1 >= 100:
         warn.append(f"⚠️ +{h1:.0f}%/1h — LATE, NO FOMO")
+    elif h1 <= -15:
+        warn.append(f"⚠️ {h1:.0f}%/1h — currently dumping, watch for bottom")
 
     if M["boost"]:
         warn.append("⚠️ Paid boost active")
@@ -576,16 +575,31 @@ def heartbeat_text(state, run_info):
     lines.append(f"Tracked: {len(sigs)} | Active: {len(live)}")
     if best:
         lines.append(f"Best: ${best['symbol']} {best.get('peak_mult',1):.2f}x")
+
+    # NEW: near-miss watchlist
+    near = state["meta"].get("near_misses") or []
+    if near:
+        lines.append("\n👀 Near-miss watchlist (warming up):")
+        for x in sorted(near, key=lambda i: -i["score"])[:5]:
+            lines.append(f"• ${x['symbol']} {x['score']}/{x['threshold']} ({x['h1']:+.0f}%/1h, ${x['liq']:,.0f} liq)")
+
     return "\n".join(lines)
 
 # ───────────── main ─────────────
 async def main():
-    state = load_json(STATE, {"signals": {}, "meta": {"counter": 0, "last_daily": None, "last_heartbeat": 0}})
+    state = load_json(STATE, {"signals": {}, "meta": {"counter": 0, "last_daily": None,
+                                                      "last_heartbeat": 0, "near_misses": []}})
     state.setdefault("signals", {})
-    state.setdefault("meta", {"counter": 0, "last_daily": None, "last_heartbeat": 0})
+    state.setdefault("meta", {"counter": 0, "last_daily": None, "last_heartbeat": 0, "near_misses": []})
+    state["meta"].setdefault("near_misses", [])
     smart = load_json(SMART, {"wallets": {}})
     smart.setdefault("wallets", {})
     smart_set = set(smart["wallets"].keys())
+
+    # clean old near-misses
+    cutoff = time.time() - CFG["watchlist_keep_hours"] * 3600
+    state["meta"]["near_misses"] = [x for x in state["meta"]["near_misses"]
+                                     if ts_parse(x["at"]) > cutoff]
 
     run_info = {
         "total_mints": 0, "fresh_pairs": 0, "skips": {}, "checks_done": 0,
@@ -640,7 +654,6 @@ async def main():
                 bump(r)
                 continue
 
-            # trending extra requirement: min holders
             if source == "trending":
                 n = rep.get("totalHolders") or len(rep.get("topHolders") or [])
                 if n < CFG["min_holders_trending"]:
@@ -657,12 +670,23 @@ async def main():
                 threshold = min(threshold, CFG["smart_override"])
 
             if score < threshold:
-                # 🔍 VISIBILITY: log what got rejected
                 sym = pair["baseToken"]["symbol"]
                 h1 = (pair.get("priceChange") or {}).get("h1", 0) or 0
                 vol = (pair.get("volume") or {}).get("h24", 0) or 0
                 vl = vol / max(liq, 1)
+                n = rep.get("totalHolders") or len(rep.get("topHolders") or [])
                 log.info(f"  score_low: ${sym} {score}/{threshold} | liq=${liq:,.0f} h1={h1:+.0f}% V/L={vl:.1f} | {' '.join(breakdown[:4])}")
+
+                # WATCHLIST: log near-misses for visibility
+                if score >= CFG["watchlist_threshold"]:
+                    if not any(x["mint"] == mint for x in state["meta"]["near_misses"]):
+                        state["meta"]["near_misses"].append({
+                            "mint": mint, "symbol": sym, "score": score,
+                            "threshold": threshold, "h1": h1, "liq": liq,
+                            "holders": n, "at": ts_iso(),
+                        })
+                        log.info(f"  👀 watchlist add: ${sym} {score}/{threshold}")
+
                 bump("score_low")
                 continue
 
@@ -743,6 +767,10 @@ async def main():
             sig["verdict"] = vcode
             sig["reasons_text"] = reasons
             state["signals"][mint] = sig
+
+            # remove from near-miss
+            state["meta"]["near_misses"] = [x for x in state["meta"]["near_misses"] if x["mint"] != mint]
+
             await tg(session, signal_text(state["meta"]["counter"], sig, verdict, reasons))
             run_info["new_signals"] += 1
 
@@ -822,7 +850,7 @@ async def main():
 
     save_json(STATE, state)
     save_json(SMART, smart)
-    log.info(f"done. signals={len(state['signals'])} smart_wallets={len(smart['wallets'])}")
+    log.info(f"done. signals={len(state['signals'])} smart_wallets={len(smart['wallets'])} near_miss={len(state['meta']['near_misses'])}")
 
 if __name__ == "__main__":
     asyncio.run(main())
