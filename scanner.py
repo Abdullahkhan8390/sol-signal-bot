@@ -78,14 +78,26 @@ async def fetch_dex_mints(session):
 
 async def fetch_gecko_mints(session):
     found = {}
+    headers = {"Accept": "application/json;version=20230302"}
     try:
         async with session.get(f"{GECKO}/networks/solana/new_pools",
+                               headers=headers,
                                timeout=aiohttp.ClientTimeout(total=20)) as r:
-            if r.status == 200:
-                for p in (await r.json()).get("data") or []:
-                    base = ((p.get("attributes") or {}).get("base_token") or {}).get("address")
-                    if base: found[base] = "gecko"
-    except Exception as e: log.warning(f"gecko: {e}")
+            if r.status != 200:
+                body = (await r.text())[:200]
+                log.warning(f"gecko status {r.status}: {body}")
+                return {}
+            data = await r.json()
+            for p in (data.get("data") or []):
+                # ← YEH fix hai
+                rel = ((p.get("relationships") or {}).get("base_token") or {})
+                raw_id = ((rel.get("data") or {}).get("id") or "")
+                if raw_id.startswith("solana_"):
+                    base = raw_id[len("solana_"):]
+                    if base:
+                        found[base] = "gecko"
+    except Exception as e:
+        log.warning(f"gecko: {e}")
     return found
 
 async def get_pairs(session, mints):
