@@ -149,6 +149,31 @@
       "added_at": "2026-12-08T23:31:18.113044+00:00",
       "from_token": "Cepsey",
       "from_mult": 2.047
+    },
+    "Ed1eH6FLnemFhcgbxb3rtZJjc6bh9fzjcN8xXRx9CRmR": {
+      "added_at": "2026-12-09T12:31:02.496205+00:00",
+      "from_token": "SATOSHIT",
+      "from_mult": 2.232
+    },
+    "CV21QhSmYfsAPoPxNYKKhQ6TfrrcW4is68pAJZoMYLXm": {
+      "added_at": "2026-12-09T12:31:02.496224+00:00",
+      "from_token": "SATOSHIT",
+      "from_mult": 2.232
+    },
+    "D79h7w5dnymortW1a8EQWLDJ4zSQ1nddWkfTQiYnbNdP": {
+      "added_at": "2026-12-09T12:31:02.496227+00:00",
+      "from_token": "SATOSHIT",
+      "from_mult": 2.232
+    },
+    "FgstgUdXsfcXkz4axyjEjrTo4nKtFBJLAKGxAY4VTh1f": {
+      "added_at": "2026-12-09T12:31:02.496230+00:00",
+      "from_token": "SATOSHIT",
+      "from_mult": 2.232
+    },
+    "BAjF7F9CET8KKTzmukURi38iLoSZg8YBx1KpkWVSr6so": {
+      "added_at": "2026-12-09T12:31:02.496232+00:00",
+      "from_token": "SATOSHIT",
+      "from_mult": 2.232
     }
   }
 }
