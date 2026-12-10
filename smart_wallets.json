@@ -199,6 +199,21 @@
       "added_at": "2026-12-10T01:15:57.007812+00:00",
       "from_token": "REVBTC",
       "from_mult": 2.304
+    },
+    "2nD4vrocvWjkJUZFZCLLc9z9UCwzoiPJHVZwCHptTzPB": {
+      "added_at": "2026-12-10T03:01:14.493833+00:00",
+      "from_token": "QEPE",
+      "from_mult": 2.071
+    },
+    "ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG": {
+      "added_at": "2026-12-10T03:01:14.493848+00:00",
+      "from_token": "QEPE",
+      "from_mult": 2.071
+    },
+    "2nNbRwmC6iQTcWQkuPLZHnsRdwhFdJDPS4ZJ9p8ZJpWj": {
+      "added_at": "2026-12-10T03:01:14.493851+00:00",
+      "from_token": "QEPE",
+      "from_mult": 2.071
     }
   }
 }
