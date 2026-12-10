@@ -214,6 +214,16 @@
       "added_at": "2026-12-10T03:01:14.493851+00:00",
       "from_token": "QEPE",
       "from_mult": 2.071
+    },
+    "7QoTjc15WNqZnRqBnR6ie81XSbfUDHz4bRbcqKxuuAGu": {
+      "added_at": "2026-12-10T07:30:54.080313+00:00",
+      "from_token": "TWO",
+      "from_mult": 2.02
+    },
+    "JAuW3LG7RWPeuu7fTGkGZtzmSMKTTMkE3VAxDa6UiYbj": {
+      "added_at": "2026-12-10T07:30:54.080333+00:00",
+      "from_token": "TWO",
+      "from_mult": 2.02
     }
   }
 }
