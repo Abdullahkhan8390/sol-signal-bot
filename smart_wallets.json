@@ -249,6 +249,31 @@
       "added_at": "2026-12-10T13:01:11.776446+00:00",
       "from_token": "SC",
       "from_mult": 2.434
+    },
+    "6eSXJZGJho2riEQLtDcRjxghTpkmovBEMf8dZDiNY53j": {
+      "added_at": "2026-12-10T20:01:08.637691+00:00",
+      "from_token": "BITPE",
+      "from_mult": 2.396
+    },
+    "BMjsP7h1TerxAipU2sakiEw2T1NnriVhHYfSEK3CZ5Ds": {
+      "added_at": "2026-12-10T20:01:08.637705+00:00",
+      "from_token": "BITPE",
+      "from_mult": 2.396
+    },
+    "4dJhnZCezhSfJZyAeditFQeGYqTCePEm2YrRQVPcBAa4": {
+      "added_at": "2026-12-10T20:01:08.637708+00:00",
+      "from_token": "BITPE",
+      "from_mult": 2.396
+    },
+    "68xPsVu6tg3ryYppjUoFxm2VYxv7uLioeMRNAXGrsccr": {
+      "added_at": "2026-12-10T20:01:08.637710+00:00",
+      "from_token": "BITPE",
+      "from_mult": 2.396
+    },
+    "2SsNuMGL8wRp8WngwUiyo9uEgnBn8d6VHBQXaiaiSMUm": {
+      "added_at": "2026-12-10T20:01:08.637712+00:00",
+      "from_token": "BITPE",
+      "from_mult": 2.396
     }
   }
 }
