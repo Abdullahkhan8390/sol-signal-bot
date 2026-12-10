@@ -224,6 +224,31 @@
       "added_at": "2026-12-10T07:30:54.080333+00:00",
       "from_token": "TWO",
       "from_mult": 2.02
+    },
+    "2nJbnxVVdHc27u9D4qLu7VKkfroCiD9aEFcwVxjKvY9B": {
+      "added_at": "2026-12-10T13:01:11.776427+00:00",
+      "from_token": "SC",
+      "from_mult": 2.434
+    },
+    "54pRDn6BNeKxzJrRyT1NvLkEmy36GuMd3iDsgVMeuAnx": {
+      "added_at": "2026-12-10T13:01:11.776442+00:00",
+      "from_token": "SC",
+      "from_mult": 2.434
+    },
+    "6iepUAJh9saGumCF2a2o1mVdEBim4YcP41srxfv4sHkG": {
+      "added_at": "2026-12-10T13:01:11.776444+00:00",
+      "from_token": "SC",
+      "from_mult": 2.434
+    },
+    "8ebDEVoWjS79Sh5LQdqQ7yerAaMDUHDCnnAUotiGHij2": {
+      "added_at": "2026-12-10T13:01:11.776445+00:00",
+      "from_token": "SC",
+      "from_mult": 2.434
+    },
+    "CmYFwBkranhpbBNhHHGtyGHfUo22nnj2X9iULPUx5z8p": {
+      "added_at": "2026-12-10T13:01:11.776446+00:00",
+      "from_token": "SC",
+      "from_mult": 2.434
     }
   }
 }
