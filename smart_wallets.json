@@ -274,6 +274,31 @@
       "added_at": "2026-12-10T20:01:08.637712+00:00",
       "from_token": "BITPE",
       "from_mult": 2.396
+    },
+    "1EZ9JtLTgvYYSqkYsmT2ai5EWrd4Ua7Ea7ADy2nN3PH": {
+      "added_at": "2026-12-11T04:01:05.695915+00:00",
+      "from_token": "MOONCAT",
+      "from_mult": 2.333
+    },
+    "E69yHn8acva6ah61Gg2u7qxJJxSQB9mKTRaDAwMZjBZB": {
+      "added_at": "2026-12-11T04:01:05.695937+00:00",
+      "from_token": "MOONCAT",
+      "from_mult": 2.333
+    },
+    "3kpvD6dN6GNdHeZkWURsRKKXk3wETowgtJQHinxTtFK2": {
+      "added_at": "2026-12-11T04:01:05.695940+00:00",
+      "from_token": "MOONCAT",
+      "from_mult": 2.333
+    },
+    "6PjJWPNN6yYR68P7byZLpz3sgr7Es6PBecyBXy3SG3L3": {
+      "added_at": "2026-12-11T04:01:05.695942+00:00",
+      "from_token": "MOONCAT",
+      "from_mult": 2.333
+    },
+    "64HPNDTsbs7NhS8qWDjhKbapHDFGzpXRqKBfQojqwnCQ": {
+      "added_at": "2026-12-11T04:01:05.695944+00:00",
+      "from_token": "MOONCAT",
+      "from_mult": 2.333
     }
   }
 }
