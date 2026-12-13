@@ -34,9 +34,9 @@ CFG = {
     "max_top10_pct": 30.0,
     "max_rug_score": 55,
     "max_creator_pct": 5.0,
-    "alert_score_normal": 65,
-    "alert_score_micro": 75,
-    "smart_override": 60,
+    "alert_score_normal": 72,              # v10: 65 → 72
+    "alert_score_micro": 82,               # v10: 75 → 82
+    "smart_override": 65,                  # v10: 60 → 65
     "watchlist_threshold": 55,
     "watchlist_keep_hours": 6,
     "max_h1_pct_hard": 60,
@@ -48,7 +48,7 @@ CFG = {
     "sl_alert_2": 0.75,
     "trail_start_mult": 1.5,
     "trail_drop_pct": 0.30,
-    "pt_levels": [1.5, 2.5, 5.0, 10.0],
+    "pt_levels": [1.3, 1.5, 2.5, 5.0, 10.0],   # v10: +1.3
     "expire_days": 7,
     "prune_dead_days": 7,
     "max_checks_per_run": 20,
@@ -57,6 +57,11 @@ CFG = {
     "promote_score_penalty": 3,
     "smart_buy_max_h": 24,
     "heartbeat_hours": 1,
+    # ===== v10 NEW =====
+    "max_peak_mult": 100.0,                # glitch cap
+    "symbol_cooldown_h": 24,               # symbol dedup
+    "conviction_s": 85,                    # tier S threshold
+    "conviction_a": 75,                    # tier A threshold
 }
 
 
@@ -406,7 +411,6 @@ def score_pair(pair, rep, smart_hits, mint):
         score += 5
         breakdown.append(f"+5 top10 {top10:.0f}%")
 
-    # AGE BONUS — 1-3h sweet spot
     if 60 <= age_m <= 180:
         score += 15
         breakdown.append("+15 age 1-3h (sweet spot)")
@@ -423,7 +427,6 @@ def score_pair(pair, rep, smart_hits, mint):
         score += 2
         breakdown.append("+2 established")
 
-    # H1 PENALTY — aggressive anti-pump-chase
     if -10 <= h1 < 5 and vol >= CFG["min_vol_flat"]:
         score += 15
         breakdown.append(f"+15 FLAT {h1:+.0f}%/1h + vol")
@@ -570,7 +573,12 @@ def build_reasons(sig):
         return "⚠️ WATCH (risky)", "watch", good + warn + bad
     if len(warn) == 1 or (sig["score"] < 75 and not sig["smart_hits"]):
         return "🟡 WATCH (wait)", "watch", good + warn + bad
-    return "✅ BUY (strong)", "buy", good + warn + bad
+    # 🏆 v10 CONVICTION TIERS
+    if sig["score"] >= CFG["conviction_s"]:
+        return "🏆 TIER S — STRONG BUY", "buy_s", good + warn + bad
+    if sig["score"] >= CFG["conviction_a"]:
+        return "✅ TIER A — BUY", "buy_a", good + warn + bad
+    return "🟢 TIER B — BUY (speculative)", "buy_b", good + warn + bad
 
 
 def signal_text(idx, sig, verdict, reasons):
@@ -606,7 +614,10 @@ Score: {sig['score']}/100
 
 
 def profit_take_text(sig, level):
-    if level == 1.5:
+    # v10: added 1.3x early profit-take
+    if level == 1.3:
+        action = "🎯 SELL 20% NOW\n🛡️ Book first profit — free ride rest"
+    elif level == 1.5:
         action = "🎯 SELL 30-50% NOW\n🛡️ Move SL to entry"
     elif level == 2.5:
         action = "🎯 SELL ANOTHER 25%\n🛡️ Trail remaining"
@@ -800,6 +811,20 @@ async def main():
     smart.setdefault("wallets", {})
     smart_set = set(smart["wallets"].keys())
 
+    # ===== v10: GLITCH CLEANUP (reset impossible old peaks like $TWO 31,452x) =====
+    for m, sig in list(state["signals"].items()):
+        if sig.get("peak_mult", 1) > CFG["max_peak_mult"] and sig.get("current_mult", 1) < 5:
+            old_peak = sig["peak_mult"]
+            sig["peak_mult"] = max(sig.get("current_mult", 1), 1.5)
+            log.warning(f"CLEANUP: ${sig['symbol']} glitch peak {old_peak:.1f}x → reset to {sig['peak_mult']:.2f}x")
+
+    # ===== v10: SYMBOL COOLDOWN (block duplicate symbols within 24h) =====
+    recent_symbols = set()
+    cooldown_cutoff = time.time() - CFG["symbol_cooldown_h"] * 3600
+    for s in state["signals"].values():
+        if ts_parse(s.get("alerted_at", "")) > cooldown_cutoff:
+            recent_symbols.add((s.get("symbol") or "").upper())
+
     cutoff = time.time() - CFG["watchlist_keep_hours"] * 3600
     meta["near_misses"] = [x for x in meta["near_misses"] if ts_parse(x.get("at", "")) > cutoff]
 
@@ -902,6 +927,14 @@ async def main():
             price = float(pair.get("priceUsd") or 0)
             if price <= 0:
                 continue
+
+            # ===== v10: SYMBOL COOLDOWN CHECK =====
+            sym_upper = (pair["baseToken"]["symbol"] or "").upper()
+            if sym_upper in recent_symbols:
+                log.info(f"  symbol_cooldown: ${sym_upper} (recently alerted)")
+                bump("symbol_cooldown")
+                continue
+
             liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
             vol = (pair.get("volume") or {}).get("h24", 0) or 0
             vl = vol / max(liq, 1)
@@ -918,6 +951,7 @@ async def main():
             else:
                 tier = "large"
             meta["counter"] += 1
+            recent_symbols.add(sym_upper)  # block dupes in same run too
             sig = {
                 "mint": mint,
                 "symbol": pair["baseToken"]["symbol"],
@@ -944,6 +978,7 @@ async def main():
                 "sl1_hit": False,
                 "sl2_hit": False,
                 "trail_hit": False,
+                "pt_1_3_hit": False,   # v10 NEW
                 "pt_1_5_hit": False,
                 "pt_2_5_hit": False,
                 "pt_5_0_hit": False,
@@ -987,6 +1022,12 @@ async def main():
                 entry = sig.get("entry_price") or price
                 mult = price / entry if entry else 1
                 liq = (pair.get("liquidity") or {}).get("usd", 0) or 0
+
+                # ===== v10: GLITCH CAP (reject 31,452x-style fake spikes) =====
+                if mult > CFG["max_peak_mult"]:
+                    log.warning(f"GLITCH: ${sig['symbol']} {mult:.1f}x rejected (max {CFG['max_peak_mult']}x)")
+                    mult = CFG["max_peak_mult"]
+
                 sig["last_price"] = price
                 sig["last_liq"] = liq
                 sig["current_mult"] = round(mult, 3)
@@ -1013,11 +1054,19 @@ async def main():
                         run_info["milestones"] += 1
                         break
 
-                # PRIORITY 3: Trailing stop (if no pt alert fired)
+                # PRIORITY 3: Tiered trailing stop (v10: tighter on big runners)
                 if (not alerted_this_run
                         and sig["peak_mult"] >= CFG["trail_start_mult"]
                         and not sig.get("trail_hit")):
-                    trail_trigger = sig["peak_mult"] * (1 - CFG["trail_drop_pct"])
+                    if sig["peak_mult"] >= 10:
+                        trail_drop = 0.15
+                    elif sig["peak_mult"] >= 5:
+                        trail_drop = 0.20
+                    elif sig["peak_mult"] >= 2.5:
+                        trail_drop = 0.25
+                    else:
+                        trail_drop = CFG["trail_drop_pct"]
+                    trail_trigger = sig["peak_mult"] * (1 - trail_drop)
                     if mult <= trail_trigger:
                         sig["trail_hit"] = True
                         sig["trail_hit_at"] = ts_iso()
@@ -1076,20 +1125,22 @@ async def main():
             meta["last_heartbeat"] = now_ts
             log.info(f"heartbeat — {int((now_ts - last_hb) / 60)} min gap")
 
-        if not meta.get("startup_sent_v9"):
+        # ===== v10 STARTUP MESSAGE =====
+        if not meta.get("startup_sent_v10"):
             await tg(session,
-                     f"🤖 Bot UPDATED v9 — {pkt_now()} PKT\n\n"
-                     f"✅ NEW: Trailing stop (peak ≥1.5x, drop 30%)\n"
-                     f"✅ NEW: Profit-take alerts at 1.5x, 2.5x, 5x, 10x\n"
-                     f"✅ NEW: H1 penalty aggressive (+25% = -20)\n"
-                     f"✅ NEW: Age bonus 1-3h sweet spot\n"
-                     f"✅ NEW: Dead alert with P&L %\n"
-                     f"✅ NEW: Max 3 signals/run (less noise)\n\n"
+                     f"🤖 Bot UPDATED v10 — {pkt_now()} PKT\n\n"
+                     f"✅ NEW: Peak glitch cap (100x max)\n"
+                     f"✅ NEW: Symbol cooldown 24h (no dupes)\n"
+                     f"✅ NEW: Threshold raised 65→72 (fewer, better)\n"
+                     f"✅ NEW: Early PT at 1.3x (book 20%)\n"
+                     f"✅ NEW: Tiered trail (tighter on 5x+)\n"
+                     f"✅ NEW: S/A/B conviction tiers\n"
+                     f"✅ FIX: $TWO-style glitch cleanup\n\n"
                      f"Tracking: {len(state['signals'])} | Watchlist: {len(meta.get('near_misses') or [])}\n\n"
-                     f"🎯 Target: 40-50% win rate with R:R 1:2.5\n"
+                     f"🎯 Target: 8-12 signals/day, 45%+ win rate\n"
                      f"Prime time: 6 PM – 2 AM PKT")
-            meta["startup_sent_v9"] = True
-            log.info("startup v9 sent")
+            meta["startup_sent_v10"] = True
+            log.info("startup v10 sent")
 
     # Prune old dead/expired
     prune_cutoff = time.time() - CFG["prune_dead_days"] * 86400
