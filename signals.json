@@ -2791,10 +2791,10 @@
       "holders": 2528,
       "smart_hits": [],
       "peak_mult": 1.331,
-      "current_mult": 0.628,
-      "last_price": 0.0001235,
-      "last_liq": 24285.65,
-      "last_checked": "2026-12-13T10:01:11.347082+00:00",
+      "current_mult": 0.624,
+      "last_price": 0.0001227,
+      "last_liq": 24211.22,
+      "last_checked": "2026-12-13T10:08:18.541906+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -2831,7 +2831,8 @@
         "\u26a0\ufe0f Pump.fun token \u2014 high rug rate"
       ],
       "sl1_at": "2026-12-09T12:46:07.705518+00:00",
-      "sl2_at": "2026-12-09T18:15:56.453710+00:00"
+      "sl2_at": "2026-12-09T18:15:56.453710+00:00",
+      "pt_1_3_hit": true
     },
     "G9W5MTP2Lp6brzyV1QNP9qiY59SCJ78KpFc3dxoBpump": {
       "mint": "G9W5MTP2Lp6brzyV1QNP9qiY59SCJ78KpFc3dxoBpump",
@@ -3062,10 +3063,10 @@
       "holders": 5879,
       "smart_hits": [],
       "peak_mult": 3.012,
-      "current_mult": 0.462,
-      "last_price": 0.0001811,
-      "last_liq": 45424.92,
-      "last_checked": "2026-12-13T10:01:11.347124+00:00",
+      "current_mult": 0.443,
+      "last_price": 0.000174,
+      "last_liq": 44419.05,
+      "last_checked": "2026-12-13T10:08:21.073267+00:00",
       "status": "active",
       "milestone": 2,
       "learned": true,
@@ -3100,7 +3101,8 @@
         "\u26a0\ufe0f Top10: 26%"
       ],
       "sl2_at": "2026-12-10T02:01:15.334498+00:00",
-      "trail_hit_at": "2026-12-10T04:45:54.268135+00:00"
+      "trail_hit_at": "2026-12-10T04:45:54.268135+00:00",
+      "pt_1_3_hit": true
     },
     "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump": {
       "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
@@ -3128,11 +3130,11 @@
       "age_h": 13.4,
       "holders": 10994,
       "smart_hits": [],
-      "peak_mult": 31452.027,
-      "current_mult": 2.092,
-      "last_price": 0.001223,
-      "last_liq": 93312.83,
-      "last_checked": "2026-12-13T10:01:11.347132+00:00",
+      "peak_mult": 2.092,
+      "current_mult": 2.049,
+      "last_price": 0.001198,
+      "last_liq": 92305.95,
+      "last_checked": "2026-12-13T10:08:23.282153+00:00",
       "status": "active",
       "milestone": 20,
       "learned": true,
@@ -3169,7 +3171,8 @@
         "\u26a0\ufe0f Top10: 24%",
         "\u26a0\ufe0f Pump.fun token \u2014 high rug rate"
       ],
-      "trail_hit_at": "2026-12-10T16:45:58.169281+00:00"
+      "trail_hit_at": "2026-12-10T16:45:58.169281+00:00",
+      "pt_1_3_hit": true
     },
     "8nLYWB1q3aAHuMJznxQJpGgazyWo6uxEKxQchmuypump": {
       "mint": "8nLYWB1q3aAHuMJznxQJpGgazyWo6uxEKxQchmuypump",
@@ -3336,9 +3339,9 @@
       "smart_hits": [],
       "peak_mult": 3.3,
       "current_mult": 0.455,
-      "last_price": 7.043e-05,
-      "last_liq": 20406,
-      "last_checked": "2026-12-13T10:01:11.347139+00:00",
+      "last_price": 7.045e-05,
+      "last_liq": 20410.66,
+      "last_checked": "2026-12-13T10:08:25.559717+00:00",
       "status": "active",
       "milestone": 2,
       "learned": true,
@@ -3372,7 +3375,8 @@
         "\u2705 RugCheck 1/100",
         "\u26a0\ufe0f Top10: 29%"
       ],
-      "trail_hit_at": "2026-12-10T15:01:10.065849+00:00"
+      "trail_hit_at": "2026-12-10T15:01:10.065849+00:00",
+      "pt_1_3_hit": true
     },
     "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH": {
       "mint": "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH",
@@ -3400,10 +3404,10 @@
       "holders": 6896,
       "smart_hits": [],
       "peak_mult": 1.0,
-      "current_mult": 0.652,
-      "last_price": 0.001144,
-      "last_liq": 103040.46,
-      "last_checked": "2026-12-13T10:01:11.347145+00:00",
+      "current_mult": 0.666,
+      "last_price": 0.001169,
+      "last_liq": 104005.68,
+      "last_checked": "2026-12-13T10:08:27.750905+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -4353,10 +4357,10 @@
       "holders": 8902,
       "smart_hits": [],
       "peak_mult": 1.063,
-      "current_mult": 0.566,
-      "last_price": 0.0002167,
-      "last_liq": 38445.55,
-      "last_checked": "2026-12-13T10:01:11.347152+00:00",
+      "current_mult": 0.561,
+      "last_price": 0.0002147,
+      "last_liq": 38283.48,
+      "last_checked": "2026-12-13T10:08:27.750936+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -4490,10 +4494,10 @@
       "holders": 9420,
       "smart_hits": [],
       "peak_mult": 2.013,
-      "current_mult": 1.257,
-      "last_price": 0.001307,
-      "last_liq": 61212.78,
-      "last_checked": "2026-12-13T10:01:11.347158+00:00",
+      "current_mult": 1.294,
+      "last_price": 0.001346,
+      "last_liq": 57032.25,
+      "last_checked": "2026-12-13T10:08:27.750946+00:00",
       "status": "active",
       "milestone": 2,
       "learned": true,
@@ -4530,7 +4534,8 @@
         "\u26a0\ufe0f Selling pressure (0.7x)",
         "\u26a0\ufe0f Pump.fun token \u2014 high rug rate"
       ],
-      "trail_hit_at": "2026-12-12T05:15:50.446925+00:00"
+      "trail_hit_at": "2026-12-12T05:15:50.446925+00:00",
+      "pt_1_3_hit": true
     },
     "GnMvvqet8JCJKfdx9TqFkCd6HEyAmVBUqcsYsFvgpump": {
       "mint": "GnMvvqet8JCJKfdx9TqFkCd6HEyAmVBUqcsYsFvgpump",
@@ -4691,7 +4696,7 @@
       "current_mult": 1.164,
       "last_price": 0.0001321,
       "last_liq": 22705.14,
-      "last_checked": "2026-12-13T10:01:11.347165+00:00",
+      "last_checked": "2026-12-13T10:08:29.945162+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -4726,7 +4731,8 @@
         "\u26a0\ufe0f Top10: 22%",
         "\u26a0\ufe0f Pump.fun token \u2014 high rug rate"
       ],
-      "trail_hit_at": "2026-12-13T02:01:06.740143+00:00"
+      "trail_hit_at": "2026-12-13T02:01:06.740143+00:00",
+      "pt_1_3_hit": true
     },
     "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump": {
       "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
@@ -4758,7 +4764,7 @@
       "current_mult": 1.609,
       "last_price": 0.001323,
       "last_liq": 108445.01,
-      "last_checked": "2026-12-13T10:01:11.347170+00:00",
+      "last_checked": "2026-12-13T10:08:32.142554+00:00",
       "status": "active",
       "milestone": 2,
       "learned": true,
@@ -4797,7 +4803,8 @@
       ],
       "sl1_at": "2026-12-12T07:45:46.512765+00:00",
       "sl2_at": "2026-12-12T08:00:59.870345+00:00",
-      "trail_hit_at": "2026-12-12T21:01:06.251361+00:00"
+      "trail_hit_at": "2026-12-12T21:01:06.251361+00:00",
+      "pt_1_3_hit": true
     },
     "9PxF6VF37Pz4zmmQTsDTxxGbyjDN8WacqSieCTftpump": {
       "mint": "9PxF6VF37Pz4zmmQTsDTxxGbyjDN8WacqSieCTftpump",
@@ -4893,10 +4900,10 @@
       "holders": 4575,
       "smart_hits": [],
       "peak_mult": 1.525,
-      "current_mult": 1.327,
-      "last_price": 0.0008133,
-      "last_liq": 87107.88,
-      "last_checked": "2026-12-13T10:01:11.347174+00:00",
+      "current_mult": 1.302,
+      "last_price": 0.0007981,
+      "last_liq": 86131.28,
+      "last_checked": "2026-12-13T10:08:34.356560+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -4931,7 +4938,8 @@
         "\u2705 RugCheck 1/100",
         "\u26a0\ufe0f Top10: 29%",
         "\u26a0\ufe0f Selling pressure (0.9x)"
-      ]
+      ],
+      "pt_1_3_hit": true
     },
     "GhGTbUEdgr9jt94wcXnKuZRxYxkA6mTsQptqr9wwpump": {
       "mint": "GhGTbUEdgr9jt94wcXnKuZRxYxkA6mTsQptqr9wwpump",
@@ -5028,7 +5036,7 @@
       "current_mult": 0.532,
       "last_price": 0.0001003,
       "last_liq": 21750.56,
-      "last_checked": "2026-12-13T10:01:11.347180+00:00",
+      "last_checked": "2026-12-13T10:08:36.554088+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -5491,10 +5499,10 @@
       "holders": 10674,
       "smart_hits": [],
       "peak_mult": 1.118,
-      "current_mult": 1.021,
-      "last_price": 0.0002724,
-      "last_liq": 42118.48,
-      "last_checked": "2026-12-13T10:01:11.347186+00:00",
+      "current_mult": 1.004,
+      "last_price": 0.0002679,
+      "last_liq": 41780.72,
+      "last_checked": "2026-12-13T10:08:36.554120+00:00",
       "status": "active",
       "milestone": 1,
       "learned": false,
@@ -5556,10 +5564,21 @@
         "liq": 24493.78,
         "holders": 6300,
         "at": "2026-12-13T06:28:20.545142+00:00"
+      },
+      {
+        "mint": "3G2vUkGfnWbgZ8uaZckGPD7vBkhBpazd77mC5bTZpump",
+        "symbol": "PULSE",
+        "score": 71,
+        "threshold": 72,
+        "h1": -2.5,
+        "liq": 31997.94,
+        "holders": 9551,
+        "at": "2026-12-13T10:08:08.925696+00:00"
       }
     ],
     "startup_sent_v7": true,
     "startup_sent_v8": true,
-    "startup_sent_v9": true
+    "startup_sent_v9": true,
+    "startup_sent_v10": true
   }
 }
