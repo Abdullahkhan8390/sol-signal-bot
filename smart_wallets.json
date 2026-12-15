@@ -499,6 +499,21 @@
       "added_at": "2026-12-15T13:01:01.460277+00:00",
       "from_token": "LAST",
       "from_mult": 2.833
+    },
+    "GbFwxtNJFZwBqkfmbuBGDr9vmYo8wBd2Y777aCgt5xNy": {
+      "added_at": "2026-12-15T16:16:04.564845+00:00",
+      "from_token": "BROK",
+      "from_mult": 2.075
+    },
+    "jBwbsxZ6CbMG585A57fCr1mNkFmWbhJcz9YvtKiq3Lq": {
+      "added_at": "2026-12-15T16:16:04.564861+00:00",
+      "from_token": "BROK",
+      "from_mult": 2.075
+    },
+    "8LeThqFvZKUsdtX2wbyRg8ekW4pPnXjdYmLF4CNLvqoB": {
+      "added_at": "2026-12-15T16:16:04.564864+00:00",
+      "from_token": "BROK",
+      "from_mult": 2.075
     }
   }
 }
