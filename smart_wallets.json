@@ -514,6 +514,31 @@
       "added_at": "2026-12-15T16:16:04.564864+00:00",
       "from_token": "BROK",
       "from_mult": 2.075
+    },
+    "2CEfHWgeZfdGKTYZXV6Z2MsSPVEKs86EUWevDdvFHqoC": {
+      "added_at": "2026-12-17T13:01:07.659993+00:00",
+      "from_token": "CIA",
+      "from_mult": 3.255
+    },
+    "3EbxUKuSapso4uLLWdsAoFcYVsQFKmZKn6gzHvevVzjn": {
+      "added_at": "2026-12-17T13:01:07.660013+00:00",
+      "from_token": "CIA",
+      "from_mult": 3.255
+    },
+    "AQKaFmAfP7Q48gQc4iJzaUr8gHYA6erHEh6uCzMbS6F1": {
+      "added_at": "2026-12-17T13:01:07.660015+00:00",
+      "from_token": "CIA",
+      "from_mult": 3.255
+    },
+    "G9PdXtPwfGeYnZ1saBsceyG8BrumKdTj3VAuyiGp5vPL": {
+      "added_at": "2026-12-17T13:01:07.660017+00:00",
+      "from_token": "CIA",
+      "from_mult": 3.255
+    },
+    "GwFbuBsb2JS6VAzwpmWfXuAy31EEQpt5UktDPSyHM1Rd": {
+      "added_at": "2026-12-17T13:01:07.660018+00:00",
+      "from_token": "CIA",
+      "from_mult": 3.255
     }
   }
 }
