@@ -709,6 +709,41 @@
       "added_at": "2026-12-21T11:30:45.244405+00:00",
       "from_token": "MISANTHROPIC",
       "from_mult": 2.253
+    },
+    "58YfoFh6Ph1RiDA96dxZYZfWQufXos8cQCW2i9kEUcxC": {
+      "added_at": "2026-12-21T18:45:40.960035+00:00",
+      "from_token": "Cheese",
+      "from_mult": 2.006
+    },
+    "6xLZjC6hMiESKY6vqn2z4ap3iTMTfCevDEAJr1QZrdEj": {
+      "added_at": "2026-12-21T18:45:40.960048+00:00",
+      "from_token": "Cheese",
+      "from_mult": 2.006
+    },
+    "9ZQxp6KhtP1382cCowMrruP1FiuUEn5QqP6SxW51ZQ5a": {
+      "added_at": "2026-12-21T18:45:40.960051+00:00",
+      "from_token": "Cheese",
+      "from_mult": 2.006
+    },
+    "CgeUtd1oycfGZHGgYetT7uB1S1mjRNjN2RJHozRNmVVr": {
+      "added_at": "2026-12-21T18:45:40.960053+00:00",
+      "from_token": "Cheese",
+      "from_mult": 2.006
+    },
+    "872X1ynCJta49G78FQAfAgUZbzuaMhYMvAA8p9Mskp4M": {
+      "added_at": "2026-12-21T18:45:40.960055+00:00",
+      "from_token": "Cheese",
+      "from_mult": 2.006
+    },
+    "DG9m1kpB2PmXMSoKG1kzo5897pHEfPPD211xynA2gNtA": {
+      "added_at": "2026-12-21T18:45:41.529926+00:00",
+      "from_token": "SOLC",
+      "from_mult": 2.23
+    },
+    "E6isBxsYGosALLfNnn8GiEnhS1ggAmPX4CRB4TKjG9Y2": {
+      "added_at": "2026-12-21T18:45:41.529939+00:00",
+      "from_token": "SOLC",
+      "from_mult": 2.23
     }
   }
 }
