@@ -779,6 +779,31 @@
       "added_at": "2026-12-22T11:30:50.957474+00:00",
       "from_token": "SANTAPILL",
       "from_mult": 2.243
+    },
+    "6bJSwiBdrLi1v7D9Lhkjy6UGFj4Jpc68tNgk57Hw3ERE": {
+      "added_at": "2026-12-22T14:15:40.825658+00:00",
+      "from_token": "BTC",
+      "from_mult": 3.407
+    },
+    "7wLBYHhiBJATJENuious5m3McjFszzn37f3ouMXFdYJc": {
+      "added_at": "2026-12-22T14:15:40.825673+00:00",
+      "from_token": "BTC",
+      "from_mult": 3.407
+    },
+    "CocTvSCTgNJe4V4jdZpYxeJtw4ufzBahDqatiPYSqPVf": {
+      "added_at": "2026-12-22T14:15:40.825676+00:00",
+      "from_token": "BTC",
+      "from_mult": 3.407
+    },
+    "DiukcD2N3rYYk6NL6mLYHqeeLiiWhMmb6fSaWqqLGiS7": {
+      "added_at": "2026-12-22T14:15:40.825678+00:00",
+      "from_token": "BTC",
+      "from_mult": 3.407
+    },
+    "Du2pLxfw2S3AnvmH88982Zp3bQUrseQS7GexRpejrqma": {
+      "added_at": "2026-12-22T14:15:40.825680+00:00",
+      "from_token": "BTC",
+      "from_mult": 3.407
     }
   }
 }
