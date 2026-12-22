@@ -804,6 +804,11 @@
       "added_at": "2026-12-22T14:15:40.825680+00:00",
       "from_token": "BTC",
       "from_mult": 3.407
+    },
+    "CMsaLDspUGLJnVS8fCe3b5dYAv66xodSNhJFWR9n2UKa": {
+      "added_at": "2026-12-22T17:16:03.119565+00:00",
+      "from_token": "OBLIT",
+      "from_mult": 2.336
     }
   }
 }
