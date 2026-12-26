@@ -939,6 +939,31 @@
       "added_at": "2026-12-25T15:16:05.618332+00:00",
       "from_token": "CEPE",
       "from_mult": 2.046
+    },
+    "2xk2wpHMSFhe6fhVVHDRf9im5HcUKyRX6vSxWF6HmKpE": {
+      "added_at": "2026-12-26T00:31:09.978461+00:00",
+      "from_token": "ZECARD",
+      "from_mult": 2.011
+    },
+    "3VGLaM5MVy3ZLQqku4fCXVwjzyQnUiSqkotC96WoAPK3": {
+      "added_at": "2026-12-26T00:31:09.978469+00:00",
+      "from_token": "ZECARD",
+      "from_mult": 2.011
+    },
+    "EYTaeCCxMDrLj5uT9JBce2bTJdNz7oRU9ziyNcuUuNts": {
+      "added_at": "2026-12-26T00:31:09.978472+00:00",
+      "from_token": "ZECARD",
+      "from_mult": 2.011
+    },
+    "3TK3yUmExnSMHpPRrqVwoQFYPP4K5Re4mf7648QiPVTc": {
+      "added_at": "2026-12-26T00:31:09.978474+00:00",
+      "from_token": "ZECARD",
+      "from_mult": 2.011
+    },
+    "49CN9gmW7jPq1HhhfXP9SWMgw2r9BHtobhkpKE9e5npE": {
+      "added_at": "2026-12-26T00:31:09.978475+00:00",
+      "from_token": "ZECARD",
+      "from_mult": 2.011
     }
   }
 }
