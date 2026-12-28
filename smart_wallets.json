@@ -1044,6 +1044,21 @@
       "added_at": "2026-12-27T23:45:59.521150+00:00",
       "from_token": "PERC",
       "from_mult": 2.114
+    },
+    "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR": {
+      "added_at": "2026-12-28T10:01:17.787215+00:00",
+      "from_token": "UGR",
+      "from_mult": 2.201
+    },
+    "A3cm36KqisUXVTSRCK6VQ7kvXLene4gsbQedhcd5MujQ": {
+      "added_at": "2026-12-28T10:01:17.787232+00:00",
+      "from_token": "UGR",
+      "from_mult": 2.201
+    },
+    "S4q9s4YARro6rCGevrUpJhFcukrK4rqX8v6C4UYTdg8": {
+      "added_at": "2026-12-28T10:01:17.787235+00:00",
+      "from_token": "UGR",
+      "from_mult": 2.201
     }
   }
 }
