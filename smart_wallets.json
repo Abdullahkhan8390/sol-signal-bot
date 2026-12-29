@@ -1099,6 +1099,31 @@
       "added_at": "2026-12-29T02:34:58.621049+00:00",
       "from_token": "warcoin",
       "from_mult": 2.062
+    },
+    "8BzCQo57BcyPaJKG9p4tA9jNCawi185kPg6hhMMZpHnA": {
+      "added_at": "2026-12-29T06:46:15.517822+00:00",
+      "from_token": "MEOWZILLA",
+      "from_mult": 2.639
+    },
+    "ANf2yNSKR7TDJt6jtwFrwZDNbmt5W16eeb33qtVLSRUr": {
+      "added_at": "2026-12-29T06:46:15.517841+00:00",
+      "from_token": "MEOWZILLA",
+      "from_mult": 2.639
+    },
+    "Exp5DtTiLB3cw2F7p3toMK8ZTW1puoT2bwRNwoymwPB": {
+      "added_at": "2026-12-29T06:46:15.517843+00:00",
+      "from_token": "MEOWZILLA",
+      "from_mult": 2.639
+    },
+    "2NuLn27oJG4Rj6yMF7bGXrNAxHkAZhUfbmANYryXBoFA": {
+      "added_at": "2026-12-29T06:46:15.517844+00:00",
+      "from_token": "MEOWZILLA",
+      "from_mult": 2.639
+    },
+    "5dsjb6BGHhC6ukLiU8LQgZXcfi7oziyp3koc9KRTXitL": {
+      "added_at": "2026-12-29T06:46:15.517846+00:00",
+      "from_token": "MEOWZILLA",
+      "from_mult": 2.639
     }
   }
 }
