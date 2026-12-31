@@ -1149,6 +1149,26 @@
       "added_at": "2026-12-30T21:16:22.369758+00:00",
       "from_token": "GLORP",
       "from_mult": 2.024
+    },
+    "CBGjQ75B45fmxtgGtAaWW9owmGviD1F2rGkmak8CTLu6": {
+      "added_at": "2026-12-31T16:31:18.561579+00:00",
+      "from_token": "FCR",
+      "from_mult": 100.0
+    },
+    "CPGQwDGUZjfdKmFoNEGsHgm8ZAkETSfkxuqxyQTgU8S6": {
+      "added_at": "2026-12-31T16:31:18.561599+00:00",
+      "from_token": "FCR",
+      "from_mult": 100.0
+    },
+    "GnWYXCR7XC6YhzknbEAia8rARE6x2CqfMGmhCPMPBjU": {
+      "added_at": "2026-12-31T16:31:18.561602+00:00",
+      "from_token": "FCR",
+      "from_mult": 100.0
+    },
+    "6J7gwhAtwB2S2uruwafkgV8d5XnZuaNT1C187vYcs4pY": {
+      "added_at": "2026-12-31T16:31:18.561605+00:00",
+      "from_token": "FCR",
+      "from_mult": 100.0
     }
   }
 }
